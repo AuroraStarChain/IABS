@@ -1,0 +1,35 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Lambda para classificação de texto com AWS Bedrock
+
+Globals:
+  Function:
+    Timeout: 15
+    MemorySize: 256
+    Runtime: python3.11
+    Architectures:
+      - x86_64
+
+Resources:
+  BedrockClassifierFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: bedrock-classifier
+      Handler: app.lambda_handler
+      CodeUri: ./
+      Environment:
+        Variables:
+          BEDROCK_MODEL_ID: anthropic.claude-3-sonnet-20240229-v1:0
+          BEDROCK_MAX_TOKENS: "512"
+          BEDROCK_TEMPERATURE: "0.5"
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: "*"
+
+Outputs:
+  LambdaFunctionName:
+    Description: Nome da função Lambda
+    Value: !Ref BedrockClassifierFunction

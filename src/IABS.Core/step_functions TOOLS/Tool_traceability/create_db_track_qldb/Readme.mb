@@ -1,0 +1,11 @@
+Lambda CreateDBTrackQLDB que:
+
+Garante que o ledger (DB QLDB) existe.
+
+Garante que a tabela TraceLog existe (criando se não existir).
+
+Implementa inserção, deleção, consulta e modificação na tabela.
+
+Usa permissões qldb:SendCommand e qldb:ExecuteStatement.
+
+É compatível com SAM e com o Layer pyqldb que já montamos.

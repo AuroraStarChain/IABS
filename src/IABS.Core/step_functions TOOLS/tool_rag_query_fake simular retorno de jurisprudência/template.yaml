@@ -1,0 +1,53 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Projeto IABS - Teste Tool_Validation_Lex com Tool_RAG_Query_Fake
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.11
+    MemorySize: 512
+
+Resources:
+  ToolValidationLexFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: tool_validation_lex/
+      Handler: app.lambda_handler
+      Environment:
+        Variables:
+          OFFLINE_MODE: "true" # Para teste local
+          BEDROCK_MODEL: "anthropic.claude-3-sonnet-20240229-v1:0"
+          AWS_REGION: "us-east-1"
+          TOOL_RAG_QUERY_ARN: !GetAtt ToolRAGQueryFakeFunction.Arn
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - "lambda:InvokeFunction"
+            Resource: "*"
+        - Statement:
+            Effect: Allow
+            Action:
+              - "bedrock:InvokeModel"
+            Resource: "*"
+
+  ToolRAGQueryFakeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: tool_rag_query_fake/
+      Handler: app.lambda_handler
+      Environment:
+        Variables:
+          AWS_REGION: "us-east-1"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+
+Outputs:
+  ValidationLexFunction:
+    Description: "ARN of the ToolValidationLexFunction Lambda"
+    Value: !GetAtt ToolValidationLexFunction.Arn
+  RAGQueryFakeFunction:
+    Description: "ARN of the ToolRAGQueryFakeFunction Lambda"
+    Value: !GetAtt ToolRAGQueryFakeFunction.Arn

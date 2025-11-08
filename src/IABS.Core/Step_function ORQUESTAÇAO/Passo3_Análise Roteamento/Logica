@@ -1,0 +1,52 @@
+ Lógica de decisão:
+A Bedrock Agent analisa o conteúdo do documento e retorna uma ação sugerida (ex: "minutar termo", "gerar relatorio", "usar LLM BERTimbau").
+
+Se a sugestão incluir "LLM BERTimbau", o código chama o endpoint SageMaker 
+correspondente com o conteúdo do documento.
+
+O resultado da análise do BERTimbau é agregado à resposta.
+
+
+
+Fluxo resumido da decisão no agente Bedrock:
+
+Entrada (documento ou pergunta) →
+Análise preliminar com Claude 3 (ou outro foundation model em Bedrock) →
+Detecta contexto 100% nacional/jurídico/regulatório brasileiro →
+Sugere delegar tarefa ao modelo BERTimbau →
+Lambda aciona endpoint no SageMaker para resposta via BERTimbau
+
+Exemplo prático:
+Entrada: “Gerar minuta de termo de ajustamento de conduta com base na decisão do STJ sobre 
+improbidade administrativa.”
+Ação do agente: Claude 3 identifica contexto jurídico avançado brasileiro → decide:
+“Para maior precisão jurídica e terminológica, acionar BERTimbau no SageMaker para gerar minuta”.
+
+  Critérios para o uso do BERTimbau
+O código identifica o uso do modelo BERTimbau quando:
+
+A reasoning (justificativa) do Bedrock Agent menciona termos como:
+
+"usar modelo nacional"
+
+"bertimbau"
+
+"modelo jurídico brasileiro"
+
+"documento legal complexo"
+
+A intenção indica necessidade de "análise jurídica profunda" ou "resposta baseada em jurisprudência local".
+
+Variáveis de ambiente esperadas
+BERTIMBAU_ENDPOINT: Nome do endpoint do modelo BERTimbau em SageMaker.
+
+✅ Fluxo Resumido
+A função Lambda recebe um documento em base64 (documento_base64).
+
+O conteúdo é enviado ao Claude 3 (Bedrock) com um prompt claro.
+
+Claude responde se deve usar o BERTimbau ou seguir para classificação direta.
+
+Se usar_bertimbau, a função invoca AnaliseBERTimbau.
+
+Retorna ao Step Function com a rota escolhida.

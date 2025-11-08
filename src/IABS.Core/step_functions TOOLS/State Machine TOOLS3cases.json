@@ -1,0 +1,528 @@
+{
+  "Comment": "IABS - Workflow dinâmico para procedimentos judiciais brasileiros",
+  "StartAt": "Tool_OCR",
+  "States": {
+    "Tool_OCR": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_OCR",
+      "ResultPath": "$.ocr",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException", "Lambda.SdkClientException"],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2.0,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "Fail_OCR"
+        }
+      ],
+      "Next": "Tool_Classifier"
+    },
+    "Fail_OCR": {
+      "Type": "Fail",
+      "Error": "OCRFailed",
+      "Cause": "Falha ao extrair texto do documento"
+    },
+    "Tool_Classifier": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Classifier",
+      "Parameters": {
+        "texto.$": "$.ocr.texto_extraido",
+        "metadata.$": "$.ocr.metadata"
+      },
+      "ResultPath": "$.classificador",
+      "Retry": [
+        {
+          "ErrorEquals": ["Lambda.ServiceException", "Lambda.TooManyRequestsException", "Lambda.SdkClientException"],
+          "IntervalSeconds": 2,
+          "BackoffRate": 2.0,
+          "MaxAttempts": 3
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "ResultPath": "$.error",
+          "Next": "Fail_Classifier"
+        }
+      ],
+      "Next": "Decide_Procedimento"
+    },
+    "Fail_Classifier": {
+      "Type": "Fail",
+      "Error": "ClassificationFailed",
+      "Cause": "Falha ao classificar o documento"
+    },
+    "Decide_Procedimento": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.classificador.tipo_documento",
+          "StringEquals": "peticao_inicial",
+          "Next": "Ramo_PeticaoInicial"
+        },
+        {
+          "Variable": "$.classificador.tipo_documento",
+          "StringEquals": "sentenca",
+          "Next": "Ramo_Sentenca"
+        },
+        {
+          "Variable": "$.classificador.tipo_documento",
+          "StringEquals": "apelacao",
+          "Next": "Ramo_Apelacao"
+        },
+        {
+          "Variable": "$.classificador.tipo_documento",
+          "StringEquals": "embargos_de_declaracao",
+          "Next": "Ramo_EmbargosDeclaracao"
+        },
+        {
+          "Variable": "$.classificador.tipo_documento",
+          "StringEquals": "execucao_fiscal",
+          "Next": "Ramo_ExecucaoFiscal"
+        }
+      ],
+      "Default": "Ramo_Default"
+    },
+
+
+    "Ramo_PeticaoInicial": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "LGPD_Peticao",
+          "States": {
+            "LGPD_Peticao": {
+              "Type": "Task",
+              "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_LGPD_Check",
+              "Parameters": {
+                "texto.$": "$.ocr.texto_extraido"
+              },
+              "ResultPath": "$.lgpd",
+              "Next": "Decide_LGPD_Peticao"
+            },
+            "Decide_LGPD_Peticao": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.lgpd.tem_dados_pessoais",
+                  "BooleanEquals": true,
+                  "Next": "NotifyHumanReview_Peticao"
+                }
+              ],
+              "Default": "End_LGPD_Peticao"
+            },
+            "NotifyHumanReview_Peticao": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::sns:publish",
+              "Parameters": {
+                "TopicArn": "arn:aws:sns:REGION:ACCOUNT_ID:IABS_HUMAN_REVIEW",
+                "Message.$": "States.JsonToString($)"
+              },
+              "Next": "Fail_NeedHuman_Peticao"
+            },
+            "Fail_NeedHuman_Peticao": {
+              "Type": "Fail",
+              "Error": "NeedsHumanReview",
+              "Cause": "LGPD requer revisão humana (petição inicial)"
+            },
+            "End_LGPD_Peticao": { "Type": "Succeed" }
+          }
+        },
+        {
+          "StartAt": "RAG_Peticao",
+          "States": {
+            "RAG_Peticao": {
+              "Type": "Task",
+              "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_RAG_Query",
+              "Parameters": {
+                "consulta.$": "$.ocr.texto_extraido",
+                "contexto": "peticao_inicial"
+              },
+              "ResultPath": "$.rag",
+              "Catch": [
+                {
+                  "ErrorEquals": ["States.ALL"],
+                  "ResultPath": "$.rag_error",
+                  "Next": "RAG_Fake_Peticao"
+                }
+              ],
+              "Next": "End_RAG_Peticao"
+            },
+            "RAG_Fake_Peticao": {
+              "Type": "Task",
+              "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_rag_query_fake",
+              "Parameters": {
+                "consulta.$": "$.ocr.texto_extraido",
+                "contexto": "peticao_inicial"
+              },
+              "ResultPath": "$.rag_fake",
+              "Next": "End_RAG_Peticao"
+            },
+            "End_RAG_Peticao": { "Type": "Succeed" }
+          }
+        }
+      ],
+      "Next": "Neptune_Store_Peticao"
+    },
+    "Neptune_Store_Peticao": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_neptune_query",
+      "Parameters": {
+        "operation": "create_vertex",
+        "label": "DocumentoJuridico",
+        "properties": {
+          "tipo.$": "$.classificador.tipo_documento",
+          "hash.$": "$.ocr.metadata.hash",
+          "status": "processado",
+          "fonte": "S3",
+          "procedure": "peticao_inicial"
+        }
+      },
+      "ResultPath": "$.neptune",
+      "End": true
+    },
+
+
+    "Ramo_Sentenca": {
+      "Type": "Sequential",
+      "States": {
+        "Signature_Check": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_signature",
+          "Parameters": { "documento.$": "$.ocr.texto_extraido" },
+          "ResultPath": "$.assinatura",
+          "Next": "Signature_Validator"
+        },
+        "Signature_Validator": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Signature_Validator",
+          "Parameters": { "assinatura.$": "$.assinatura" },
+          "ResultPath": "$.assinatura_validada",
+          "Catch": [
+            {
+              "ErrorEquals": ["States.ALL"],
+              "ResultPath": "$.sig_error",
+              "Next": "NotifyHumanReview_Sentenca"
+            }
+          ],
+          "Next": "RAG_Sentenca"
+        },
+        "NotifyHumanReview_Sentenca": {
+          "Type": "Task",
+          "Resource": "arn:aws:states:::sns:publish",
+          "Parameters": {
+            "TopicArn": "arn:aws:sns:REGION:ACCOUNT_ID:IABS_HUMAN_REVIEW",
+            "Message.$": "States.JsonToString($)"
+          },
+          "Next": "Fail_NeedHuman_Sentenca"
+        },
+        "Fail_NeedHuman_Sentenca": {
+          "Type": "Fail",
+          "Error": "NeedsHumanReview",
+          "Cause": "Assinatura inválida/indisponível (sentença)"
+        },
+        "RAG_Sentenca": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_RAG_Query",
+          "Parameters": { "consulta.$": "$.ocr.texto_extraido", "contexto": "sentenca" },
+          "ResultPath": "$.rag",
+          "Catch": [
+            {
+              "ErrorEquals": ["States.ALL"],
+              "ResultPath": "$.rag_error",
+              "Next": "RAG_Fake_Sentenca"
+            }
+          ],
+          "Next": "Neptune_Store_Sentenca"
+        },
+        "RAG_Fake_Sentenca": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_rag_query_fake",
+          "Parameters": { "consulta.$": "$.ocr.texto_extraido", "contexto": "sentenca" },
+          "ResultPath": "$.rag_fake",
+          "Next": "Neptune_Store_Sentenca"
+        },
+        "Neptune_Store_Sentenca": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_neptune_query",
+          "Parameters": {
+            "operation": "create_vertex",
+            "label": "DocumentoJuridico",
+            "properties": {
+              "tipo.$": "$.classificador.tipo_documento",
+              "hash.$": "$.ocr.metadata.hash",
+              "status": "validado",
+              "procedure": "sentenca"
+            }
+          },
+          "ResultPath": "$.neptune",
+          "End": true
+        }
+      }
+    },
+
+
+    "Ramo_Apelacao": {
+      "Type": "Sequence",
+      "States": {
+        "LGPD_Apelacao": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_LGPD_Check",
+          "Parameters": { "texto.$": "$.ocr.texto_extraido" },
+          "ResultPath": "$.lgpd",
+          "Next": "Decide_LGPD_Apelacao"
+        },
+        "Decide_LGPD_Apelacao": {
+          "Type": "Choice",
+          "Choices": [
+            {
+              "Variable": "$.lgpd.tem_dados_pessoais",
+              "BooleanEquals": true,
+              "Next": "NotifyHumanReview_Apelacao"
+            }
+          ],
+          "Default": "RAG_Apelacao"
+        },
+        "NotifyHumanReview_Apelacao": {
+          "Type": "Task",
+          "Resource": "arn:aws:states:::sns:publish",
+          "Parameters": {
+            "TopicArn": "arn:aws:sns:REGION:ACCOUNT_ID:IABS_HUMAN_REVIEW",
+            "Message.$": "States.JsonToString($)"
+          },
+          "Next": "Fail_NeedHuman_Apelacao"
+        },
+        "Fail_NeedHuman_Apelacao": {
+          "Type": "Fail",
+          "Error": "NeedsHumanReview",
+          "Cause": "LGPD requer revisão humana (apelação)"
+        },
+        "RAG_Apelacao": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_RAG_Query",
+          "Parameters": { "consulta.$": "$.ocr.texto_extraido", "contexto": "apelacao" },
+          "ResultPath": "$.rag",
+          "Next": "Neptune_Store_Apelacao",
+          "Catch": [
+            {
+              "ErrorEquals": ["States.ALL"],
+              "ResultPath": "$.rag_error",
+              "Next": "RAG_Fake_Apelacao"
+            }
+          ]
+        },
+        "RAG_Fake_Apelacao": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_rag_query_fake",
+          "Parameters": { "consulta.$": "$.ocr.texto_extraido", "contexto": "apelacao" },
+          "ResultPath": "$.rag_fake",
+          "Next": "Neptune_Store_Apelacao"
+        },
+        "Neptune_Store_Apelacao": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_neptune_query",
+          "Parameters": {
+            "operation": "create_vertex",
+            "label": "DocumentoJuridico",
+            "properties": {
+              "tipo.$": "$.classificador.tipo_documento",
+              "hash.$": "$.ocr.metadata.hash",
+              "status": "processado",
+              "procedure": "apelacao"
+            }
+          },
+          "ResultPath": "$.neptune",
+          "End": true
+        }
+      }
+    },
+
+
+    "Ramo_EmbargosDeclaracao": {
+      "Type": "Sequence",
+      "States": {
+        "RAG_Embargos": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_RAG_Query",
+          "Parameters": { "consulta.$": "$.ocr.texto_extraido", "contexto": "embargos_de_declaracao" },
+          "ResultPath": "$.rag",
+          "Catch": [
+            {
+              "ErrorEquals": ["States.ALL"],
+              "ResultPath": "$.rag_error",
+              "Next": "RAG_Fake_Embargos"
+            }
+          ],
+          "Next": "Neptune_Store_Embargos"
+        },
+        "RAG_Fake_Embargos": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_rag_query_fake",
+          "Parameters": { "consulta.$": "$.ocr.texto_extraido", "contexto": "embargos_de_declaracao" },
+          "ResultPath": "$.rag_fake",
+          "Next": "Neptune_Store_Embargos"
+        },
+        "Neptune_Store_Embargos": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_neptune_query",
+          "Parameters": {
+            "operation": "create_vertex",
+            "label": "DocumentoJuridico",
+            "properties": {
+              "tipo.$": "$.classificador.tipo_documento",
+              "hash.$": "$.ocr.metadata.hash",
+              "status": "processado",
+              "procedure": "embargos_de_declaracao"
+            }
+          },
+          "ResultPath": "$.neptune",
+          "End": true
+        }
+      }
+    },
+
+
+    "Ramo_ExecucaoFiscal": {
+      "Type": "Sequence",
+      "States": {
+        "LGPD_Execucao": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_LGPD_Check",
+          "Parameters": { "texto.$": "$.ocr.texto_extraido" },
+          "ResultPath": "$.lgpd",
+          "Next": "Decide_LGPD_Execucao"
+        },
+        "Decide_LGPD_Execucao": {
+          "Type": "Choice",
+          "Choices": [
+            {
+              "Variable": "$.lgpd.tem_dados_pessoais",
+              "BooleanEquals": true,
+              "Next": "NotifyHumanReview_Execucao"
+            }
+          ],
+          "Default": "Signature_Check_Execucao"
+        },
+        "NotifyHumanReview_Execucao": {
+          "Type": "Task",
+          "Resource": "arn:aws:states:::sns:publish",
+          "Parameters": {
+            "TopicArn": "arn:aws:sns:REGION:ACCOUNT_ID:IABS_HUMAN_REVIEW",
+            "Message.$": "States.JsonToString($)"
+          },
+          "Next": "Fail_NeedHuman_Execucao"
+        },
+        "Fail_NeedHuman_Execucao": {
+          "Type": "Fail",
+          "Error": "NeedsHumanReview",
+          "Cause": "LGPD requer revisão humana (execução fiscal)"
+        },
+        "Signature_Check_Execucao": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_signature",
+          "Parameters": { "documento.$": "$.ocr.texto_extraido" },
+          "ResultPath": "$.assinatura",
+          "Next": "Signature_Validator_Execucao"
+        },
+        "Signature_Validator_Execucao": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Signature_Validator",
+          "Parameters": { "assinatura.$": "$.assinatura" },
+          "ResultPath": "$.assinatura_validada",
+          "Catch": [
+            {
+              "ErrorEquals": ["States.ALL"],
+              "ResultPath": "$.sig_error",
+              "Next": "NotifyHumanReview_Execucao_Assinatura"
+            }
+          ],
+          "Next": "RAG_Execucao"
+        },
+        "NotifyHumanReview_Execucao_Assinatura": {
+          "Type": "Task",
+          "Resource": "arn:aws:states:::sns:publish",
+          "Parameters": {
+            "TopicArn": "arn:aws:sns:REGION:ACCOUNT_ID:IABS_HUMAN_REVIEW",
+            "Message.$": "States.JsonToString($)"
+          },
+          "Next": "Fail_NeedHuman_Execucao_Assinatura"
+        },
+        "Fail_NeedHuman_Execucao_Assinatura": {
+          "Type": "Fail",
+          "Error": "NeedsHumanReview",
+          "Cause": "Assinatura inválida/indisponível (execução fiscal)"
+        },
+        "RAG_Execucao": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_RAG_Query",
+          "Parameters": { "consulta.$": "$.ocr.texto_extraido", "contexto": "execucao_fiscal" },
+          "ResultPath": "$.rag",
+          "Catch": [
+            {
+              "ErrorEquals": ["States.ALL"],
+              "ResultPath": "$.rag_error",
+              "Next": "RAG_Fake_Execucao"
+            }
+          ],
+          "Next": "Neptune_Store_Execucao"
+        },
+        "RAG_Fake_Execucao": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_rag_query_fake",
+          "Parameters": { "consulta.$": "$.ocr.texto_extraido", "contexto": "execucao_fiscal" },
+          "ResultPath": "$.rag_fake",
+          "Next": "Neptune_Store_Execucao"
+        },
+        "Neptune_Store_Execucao": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_neptune_query",
+          "Parameters": {
+            "operation": "create_vertex",
+            "label": "DocumentoJuridico",
+            "properties": {
+              "tipo.$": "$.classificador.tipo_documento",
+              "hash.$": "$.ocr.metadata.hash",
+              "status": "processado",
+              "procedure": "execucao_fiscal"
+            }
+          },
+          "ResultPath": "$.neptune",
+          "End": true
+        }
+      }
+    },
+
+    /* ===========================
+       RAMO: DEFAULT (fallback)
+       =========================== */
+    "Ramo_Default": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_rag_query_fake",
+      "Parameters": { "consulta.$": "$.ocr.texto_extraido", "contexto": "default" },
+      "ResultPath": "$.rag_fake",
+      "Next": "Neptune_Store_Default"
+    },
+    "Neptune_Store_Default": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:tool_neptune_query",
+      "Parameters": {
+        "operation": "create_vertex",
+        "label": "DocumentoJuridico",
+        "properties": {
+          "tipo.$": "$.classificador.tipo_documento",
+          "hash.$": "$.ocr.metadata.hash",
+          "status": "processado",
+          "procedure": "default"
+        }
+      },
+      "ResultPath": "$.neptune",
+      "End": true
+    }
+  }
+}

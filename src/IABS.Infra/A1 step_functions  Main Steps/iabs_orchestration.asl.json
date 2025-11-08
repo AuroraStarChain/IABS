@@ -1,0 +1,45 @@
+{
+  "Comment": "IABS - Orquestração do pipeline de análise documental",
+  "StartAt": "ExtrairTextoOCR",
+  "States": {
+    "ExtrairTextoOCR": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGIAO:CONTA_ID:function:iabs_ocr_extraction",
+      "Next": "ClassificarDocumento"
+    },
+    "ClassificarDocumento": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGIAO:CONTA_ID:function:iabs_classificacao_documento",
+      "Next": "AnalisarComIA"
+    },
+    "AnalisarComIA": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGIAO:CONTA_ID:function:iabs_ai_analysis_agent",
+      "Next": "DecidirAcao"
+    },
+    "DecidirAcao": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.usar_bertimbau",
+          "BooleanEquals": true,
+          "Next": "ExecutarBERTimbau"
+        }
+      ],
+      "Default": "ExecutarClaudeAcao"
+    },
+    "ExecutarBERTimbau": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGIAO:CONTA_ID:function:iabs_sagemaker_bertimbau_analysis",
+      "Next": "Finalizar"
+    },
+    "ExecutarClaudeAcao": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGIAO:CONTA_ID:function:iabs_claude_final_action",
+      "Next": "Finalizar"
+    },
+    "Finalizar": {
+      "Type": "Succeed"
+    }
+  }
+}

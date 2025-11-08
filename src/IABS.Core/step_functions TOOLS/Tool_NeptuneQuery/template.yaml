@@ -1,0 +1,55 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Projeto IABS - Funções Lambda para validação jurídica e consulta ao grafo Neptune
+
+Globals:
+  Function:
+    Timeout: 20
+    MemorySize: 512
+    Runtime: python3.12
+
+Resources:
+
+  ToolValidationLexFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ToolValidationLexFunction
+      Handler: app.lambda_handler
+      CodeUri: Tool_Validation_Lex/
+      Environment:
+        Variables:
+          OFFLINE_MODE: "true" # Mude para "false" para conectar ao Neptune real
+          NEPTUNE_ENDPOINT: "" # Preencher para modo online
+          NEPTUNE_PORT: "8182"
+          NEPTUNE_TOOL_LAMBDA: "ToolNeptuneQueryFunction"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - lambda:InvokeFunction
+            Resource: "*"
+
+  ToolNeptuneQueryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ToolNeptuneQueryFunction
+      Handler: app.lambda_handler
+      CodeUri: Tool_NeptuneQuery/
+      Environment:
+        Variables:
+          OFFLINE_MODE: "true" # Mude para "false" para usar Neptune real
+          NEPTUNE_ENDPOINT: "" # Preencher para modo online
+          NEPTUNE_PORT: "8182"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+
+Outputs:
+  ToolValidationLexFunction:
+    Description: "Lambda para validação de documentos jurídicos"
+    Value: !GetAtt ToolValidationLexFunction.Arn
+
+  ToolNeptuneQueryFunction:
+    Description: "Lambda para operações básicas no grafo Neptune"
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn

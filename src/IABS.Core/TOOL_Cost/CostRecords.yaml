@@ -1,0 +1,40 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  DynamoDB CostRecords para Multi-Tenant SaaS (IABS)
+
+Resources:
+  CostRecordsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: CostRecords
+      BillingMode: PAY_PER_REQUEST
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      AttributeDefinitions:
+        - AttributeName: TenantID
+          AttributeType: S
+        - AttributeName: RecordID
+          AttributeType: S
+        - AttributeName: Period
+          AttributeType: S
+      KeySchema:
+        - AttributeName: TenantID
+          KeyType: HASH   # Partition Key
+        - AttributeName: RecordID
+          KeyType: RANGE  # Sort Key
+      GlobalSecondaryIndexes:
+        - IndexName: PeriodIndex
+          KeySchema:
+            - AttributeName: TenantID
+              KeyType: HASH
+            - AttributeName: Period
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+Outputs:
+  CostRecordsTableName:
+    Description: Nome da tabela DynamoDB de custos institucionais
+    Value: !Ref CostRecordsTable
+    Export:
+      Name: CostRecordsTableName  

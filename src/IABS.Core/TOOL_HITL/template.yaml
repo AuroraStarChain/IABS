@@ -1,0 +1,218 @@
+# template.yaml
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Arquitetura Human-in-the-Loop com Amazon A2I, Bedrock e Step Functions
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    Description: Ambiente de deploy (dev, staging, prod)
+
+Globals:
+  Function:
+    Timeout: 300
+    MemorySize: 512
+    Runtime: python3.9
+    Environment:
+      Variables:
+        S3_BUCKET_NAME: !Ref DocumentBucket
+        DYNAMODB_TABLE: !Ref ProcessingTable
+        WORKFLOW_NAME: document-review-workflow
+
+Resources:
+  # Lambda function principal
+  HITLProcessorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: hitl_processor/
+      Handler: lambda_function.lambda_handler
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - s3:GetObject
+                - s3:PutObject
+              Resource: !Sub 'arn:aws:s3:::${DocumentBucket}/*'
+            - Effect: Allow
+              Action:
+                - dynamodb:UpdateItem
+                - dynamodb:PutItem
+              Resource: !GetAtt ProcessingTable.Arn
+            - Effect: Allow
+              Action:
+                - a2i-runtime:StartHumanLoop
+              Resource: !Sub 'arn:aws:sagemaker:${AWS::Region}:${AWS::AccountId}:human-loop/*'
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/anthropic.claude-v2'
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            Path: /process-document
+            Method: post
+
+  # Bucket S3 para documentos
+  DocumentBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'hitl-documents-${AWS::AccountId}-${Environment}'
+      LifecycleConfiguration:
+        Rules:
+          - Id: CleanupOldFiles
+            Status: Enabled
+            ExpirationInDays: 30
+
+  # Tabela DynamoDB para status de processamento
+  ProcessingTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'hitl-processing-status-${Environment}'
+      AttributeDefinitions:
+        - AttributeName: process_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: process_id
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+
+  # Step Function para orquestração
+  HITLWorkflow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Definition: !Sub |
+        {
+          "Comment": "Orquestração HITL para processamento de documentos",
+          "StartAt": "ExtractDocumentText",
+          "States": {
+            "ExtractDocumentText": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "${ExtractTextFunction.Arn}",
+                "Payload": {
+                  "document_key.$": "$.document_key"
+                }
+              },
+              "Next": "ProcessWithBedrock"
+            },
+            "ProcessWithBedrock": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::bedrock:invokeModel",
+              "Parameters": {
+                "ModelId": "anthropic.claude-v2",
+                "Body": {
+                  "prompt.$": "States.Format('Analise este documento: {}', $.extracted_text)",
+                  "max_tokens": 1000,
+                  "temperature": 0.1
+                }
+              },
+              "Next": "EvaluateReviewNeed",
+              "ResultPath": "$.bedrock_results"
+            },
+            "EvaluateReviewNeed": {
+              "Type": "Choice",
+              "Choices": [
+                {
+                  "Variable": "$.bedrock_results.precisa_revisao_humana",
+                  "BooleanEquals": true,
+                  "Next": "StartHumanReview"
+                },
+                {
+                  "Variable": "$.bedrock_results.classificacao_confianca",
+                  "NumericLessThan": 0.8,
+                  "Next": "StartHumanReview"
+                }
+              ],
+              "Default": "ProcessFinalResults"
+            },
+            "StartHumanReview": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::a2i:startHumanLoop",
+              "Parameters": {
+                "HumanLoopName": "document-review-$.process_id",
+                "FlowDefinitionArn": "${HumanReviewWorkflow}",
+                "HumanLoopInput": {
+                  "InputContent": {
+                    "document_key.$": "$.document_key",
+                    "llm_results.$": "$.bedrock_results"
+                  }
+                }
+              },
+              "Next": "WaitForHumanReview",
+              "ResultPath": "$.human_loop"
+            },
+            "WaitForHumanReview": {
+              "Type": "Wait",
+              "Seconds": 3600,
+              "Next": "CheckHumanReviewStatus"
+            },
+            "CheckHumanReviewStatus": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "${CheckReviewStatusFunction.Arn}",
+                "Payload": {
+                  "human_loop_arn.$": "$.human_loop.HumanLoopArn"
+                }
+              },
+              "Next": "ProcessFinalResults"
+            },
+            "ProcessFinalResults": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "${ProcessResultsFunction.Arn}",
+                "Payload": {
+                  "document_key.$": "$.document_key",
+                  "llm_results.$": "$.bedrock_results",
+                  "human_review_results.$": "$.human_review_results"
+                }
+              },
+              "End": true
+            }
+          }
+        }
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ExtractTextFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref CheckReviewStatusFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ProcessResultsFunction
+        - BedrockInvokePolicy:
+            ModelId: "anthropic.claude-v2"
+        - A2IStartHumanLoopPolicy:
+            FlowDefinitionArn: !Ref HumanReviewWorkflow
+
+  # Workflow de revisão humana do A2I
+  HumanReviewWorkflow:
+    Type: AWS::SageMaker::FlowDefinition
+    Properties:
+      FlowDefinitionName: document-review-workflow
+      RoleArn: !GetAtt A2IRole.Arn
+      HumanLoopConfig:
+        WorkteamArn: !Ref HumanReviewWorkteam
+        HumanTaskUiArn: !Ref HumanTaskUI
+        TaskCount: 1
+        TaskDescription: "Revise a extração de informações deste documento"
+        TaskTitle: "Revisão de Documento"
+        TaskTimeLimitInSeconds: 3600
+      OutputConfig:
+        S3OutputPath: !Sub 's3://${DocumentBucket}/human-review-results/'
+
+Outputs:
+  ApiEndpoint:
+    Description: "Endpoint da API para processamento de documentos"
+    Value: !Sub 'https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}/process-document'
+  
+  DocumentBucketName:
+    Description: "Bucket S3 para armazenamento de documentos"
+    Value: !Ref DocumentBucket
+  
+  StateMachineArn:
+    Description: "ARN da Step Function de orquestração"
+    Value: !Ref HITLWorkflow

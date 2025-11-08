@@ -1,0 +1,30 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: TOOL_RAG_Query Lambda
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.12
+
+Resources:
+  ToolRAGQueryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Description: TOOL_RAG_Query para Step Functions TOOLS
+      MemorySize: 256
+      Environment:
+        Variables:
+          DLQ_URL: https://sqs.us-east-1.amazonaws.com/123456789012/iabs-tools-dlq
+      Policies:
+        - SQSSendMessagePolicy:
+            QueueName: iabs-tools-dlq
+
+      Events:
+        ToolRAGQuery:
+          Type: Api
+          Properties:
+            Path: /tool_rag_query
+            Method: post           RestApiId: !Ref IABSToolsApi # Reference the existing API

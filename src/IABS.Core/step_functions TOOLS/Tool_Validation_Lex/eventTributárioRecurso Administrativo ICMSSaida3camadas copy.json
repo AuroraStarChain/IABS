@@ -1,0 +1,67 @@
+{
+  "status": "SUCCESS",
+  "CaseID": "proc_2025_001",
+  "TenantID": "TJ-SP",
+  "UserID": "usr_789",
+  "ProcessType": "Judicial",
+  "SubType": "Petição Inicial",
+  "PROCESS_TYPE_RULES": "Validação jurídica contextual via 3 camadas",
+  "DocumentID": "doc_abc123",
+  "S3Key": null,
+  "Metadata": {
+    "origem": "OCR",
+    "lingua": "pt-BR"
+  },
+  "WorkflowARN": "arn:aws:states:us-east-1:123456789012:execution:IABS:proc_2025_001",
+  "ConfigSource": "Global",
+  "Version": "1.0",
+  "CorrelationID": "2e5120c2-88e7-44c7-b4d3-4dc842111e55",
+  "Timestamp": "2025-09-30T15:45:12Z",
+  "AgentTrace": "Pipeline executado: Comprehend + BERTimbau + Bedrock para Judicial/Petição Inicial",
+  "Comprehend_Achados": {
+    "entities": [
+      {"Text": "João da Silva", "Type": "PERSON", "Score": 0.99},
+      {"Text": "Banco XPTO S.A.", "Type": "ORGANIZATION", "Score": 0.98},
+      {"Text": "2019", "Type": "DATE", "Score": 0.95}
+    ],
+    "pii": [
+      {"Type": "CPF_NUMBER", "BeginOffset": 21, "EndOffset": 32, "Score": 0.99}
+    ],
+    "classification": [
+      {"Name": "Judicial", "Score": 0.97}
+    ]
+  },
+  "BERTimbau_Achados": {
+    "conformidade": [
+      "Estrutura processual adequada.",
+      "Identificação clara das partes (autor e réu)."
+    ],
+    "nao_conformidade": [
+      "Ausência de fundamentação em jurisprudência recente."
+    ],
+    "entidades": ["autor", "réu", "contrato bancário"]
+  },
+  "ReferenciasLegais": {
+    "status": "mock",
+    "refs": [
+      "Art. 6º, III, Código de Defesa do Consumidor",
+      "STJ REsp 1890537/SP (contratos bancários)",
+      "Art. 12 da LGPD"
+    ]
+  },
+  "Resultado": {
+    "conformidade": [
+      "Petição inicial formalmente estruturada conforme CPC.",
+      "Identificação clara das partes e objeto da ação."
+    ],
+    "nao_conformidade": [
+      "Exposição de CPF sem mascaramento (risco LGPD).",
+      "Falta de jurisprudência atualizada sobre contratos bancários."
+    ],
+    "recomendacoes": [
+      "Adicionar precedentes do STJ sobre revisão contratual.",
+      "Mascarar ou pseudonimizar CPF do autor para adequação à LGPD."
+    ],
+    "explicacao": "O documento está juridicamente válido em sua forma, mas carece de fundamentação jurisprudencial recente e apresenta risco de não conformidade com a LGPD devido à exposição de PII."
+  }
+}

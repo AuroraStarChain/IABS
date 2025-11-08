@@ -1,0 +1,173 @@
+{
+  "Comment": "State Machine TOOLS estendida para múltiplos casos jurídicos e administrativos",
+  "StartAt": "EscolherTipoDocumento",
+  "States": {
+    "EscolherTipoDocumento": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.tipo_documento",
+          "StringEquals": "peticao_inicial",
+          "Next": "WorkflowPeticaoInicial"
+        },
+        {
+          "Variable": "$.tipo_documento",
+          "StringEquals": "sentenca",
+          "Next": "WorkflowSentenca"
+        },
+        {
+          "Variable": "$.tipo_documento",
+          "StringEquals": "recurso_apelacao",
+          "Next": "WorkflowRecursoApelacao"
+        },
+        {
+          "Variable": "$.tipo_documento",
+          "StringEquals": "embargos_declaracao",
+          "Next": "WorkflowEmbargos"
+        },
+        {
+          "Variable": "$.tipo_documento",
+          "StringEquals": "execucao_fiscal",
+          "Next": "WorkflowExecucaoFiscal"
+        },
+        {
+          "Variable": "$.tipo_documento",
+          "StringEquals": "auditoria_extrato",
+          "Next": "WorkflowAuditoriaExtrato"
+        },
+        {
+          "Variable": "$.tipo_documento",
+          "StringEquals": "portaria",
+          "Next": "WorkflowPortaria"
+        }
+      ],
+      "Default": "TipoDesconhecido"
+    },
+
+    "WorkflowPeticaoInicial": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "LGPDCheckPeticao",
+          "States": {
+            "LGPDCheckPeticao": {
+              "Type": "Task",
+              "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_LGPD_Check",
+              "Next": "RAGQueryPeticao"
+            },
+            "RAGQueryPeticao": {
+              "Type": "Task",
+              "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_RAG_Query",
+              "Next": "ValidationLexPeticao"
+            },
+            "ValidationLexPeticao": {
+              "Type": "Task",
+              "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Validation_Lex",
+              "End": true
+            }
+          }
+        }
+      ],
+      "Next": "NeptuneIndex"
+    },
+
+    "WorkflowSentenca": {
+      "Type": "Sequence",
+      "States": {
+        "SignatureValidatorSentenca": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Signature_Validator",
+          "Next": "RAGQuerySentenca"
+        },
+        "RAGQuerySentenca": {
+          "Type": "Task",
+          "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_RAG_Query",
+          "End": true
+        }
+      }
+    },
+
+    "WorkflowRecursoApelacao": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "RAGQueryApelacao",
+          "States": {
+            "RAGQueryApelacao": {
+              "Type": "Task",
+              "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_RAG_Query",
+              "Next": "ValidationLexApelacao"
+            },
+            "ValidationLexApelacao": {
+              "Type": "Task",
+              "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Validation_Lex",
+              "End": true
+            }
+          }
+        }
+      ],
+      "Next": "NeptuneIndex"
+    },
+
+    "WorkflowEmbargos": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Validation_Lex",
+      "Next": "NeptuneIndex"
+    },
+
+    "WorkflowExecucaoFiscal": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "RAGQueryFiscal",
+          "States": {
+            "RAGQueryFiscal": {
+              "Type": "Task",
+              "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_RAG_Query",
+              "Next": "ValidationLexFiscal"
+            },
+            "ValidationLexFiscal": {
+              "Type": "Task",
+              "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Validation_Lex",
+              "Next": "SignatureValidatorFiscal"
+            },
+            "SignatureValidatorFiscal": {
+              "Type": "Task",
+              "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Signature_Validator",
+              "End": true
+            }
+          }
+        }
+      ],
+      "Next": "NeptuneIndex"
+    },
+
+    "WorkflowAuditoriaExtrato": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Auditoria_Extrato",
+      "Next": "NeptuneIndex"
+    },
+
+    "WorkflowPortaria": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Portaria_Processor",
+      "Next": "NeptuneIndex"
+    },
+
+    "NeptuneIndex": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_NeptuneQuery",
+      "Next": "Fim"
+    },
+
+    "TipoDesconhecido": {
+      "Type": "Fail",
+      "Error": "TipoDocumentoNaoSuportado",
+      "Cause": "O tipo de documento informado não é reconhecido"
+    },
+
+    "Fim": {
+      "Type": "Succeed"
+    }
+  }
+}

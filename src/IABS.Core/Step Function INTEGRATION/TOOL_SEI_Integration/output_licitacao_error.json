@@ -1,0 +1,30 @@
+{
+  "RequestId": "REQ-2025-08-16-000201",
+  "DocumentType": "Licitacao",
+  "Status": "ERROR",
+  "ErrorType": "ExternalIntegrationError",
+  "ErrorMessage": "Falha ao enviar documento de licitação para o SEI. Timeout no serviço.",
+  "Retries": 3,
+  "LastAttempt": "2025-08-16T11:02:00Z",
+  "ProtocoloSEI": null
+}
+{
+  "RequestId": "REQ-2025-08-16-000201",
+  "DocumentType": "Licitacao",
+  "Status": "ERROR",
+  "ErrorType": "ExternalIntegrationError",
+  "ErrorMessage": "Falha ao enviar documento de licitação para o SEI. Timeout no serviço.",
+  "Retries": 3,
+  "LastAttempt": "2025-08-16T11:02:00Z",
+  "ProtocoloSEI": null
+}
+{
+  "RequestId": "REQ-2025-08-16-000201",
+  "DocumentType": "Licitacao",
+  "Status": "ERROR",
+  "ErrorType": "ExternalIntegrationError",
+  "ErrorMessage": "Falha ao enviar documento de licitação para o SEI. Timeout no serviço.",
+  "Retries": 3,
+  "LastAttempt": "2025-08-16T11:02:00Z",
+  "ProtocoloSEI": null
+}   

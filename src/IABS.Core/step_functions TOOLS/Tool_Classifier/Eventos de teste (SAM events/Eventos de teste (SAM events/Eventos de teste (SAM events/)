@@ -1,0 +1,33 @@
+Eventos de teste (SAM events/)
+event.json
+{
+  "document_id": "class_001",
+  "text": "Este documento é uma Petição Inicial referente a um processo civil.",
+  "metadata": {
+    "tipo": "classificacao",
+    "categoria": "Petição"
+  }
+}
+
+event_success.json
+{
+  "document_id": "class_002",
+  "text": "Documento de sentença final.",
+  "metadata": {
+    "tipo": "classificacao",
+    "categoria": "Sentença"
+  }
+}
+
+event_error.json
+{
+  "document_id": "class_003",
+  "text": "Documento sem conteúdo válido",
+  "metadata": {
+    "tipo": "classificacao"
+  }
+}
+
+▶️ Teste local
+sam build
+sam local invoke TOOLClassifierFunction --event events/event.json

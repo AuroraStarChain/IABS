@@ -1,0 +1,36 @@
+Testando localmente com SAM
+Build do projeto
+
+bash
+
+Editar
+sam build
+Deploy na AWS
+
+bash
+
+Editar
+sam deploy --guided
+Teste local
+
+bash
+Copiar
+Editar
+sam local invoke ToolClassifierFunction --event event.json
+Arquivo event.json de exemplo:
+
+json
+
+Editar
+{
+  "text": "Este é um contrato de prestação de serviços firmado entre as partes..."
+}
+Ou teste com S3:
+
+json
+
+Editar
+{
+  "s3_bucket": "meu-bucket-iabs",
+  "s3_key": "documentos/contrato1.txt"
+}

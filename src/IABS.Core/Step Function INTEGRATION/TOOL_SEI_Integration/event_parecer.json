@@ -1,0 +1,17 @@
+{
+  "RequestId": "REQ-2025-08-16-000202",
+  "DocumentType": "Parecer",
+  "Body": {
+    "Titulo": "Parecer Jurídico Nº 15/2025",
+    "NumeroProcesso": "PJ-2025-015",
+    "Assunto": "Análise de contrato administrativo",
+    "Responsavel": "Departamento Jurídico",
+    "DataEmissao": "2025-08-16",
+    "Anexos": [
+      {
+        "FileName": "parecer.pdf",
+        "S3Path": "s3://iabs-documents/input/REQ-2025-08-16-000202/parecer.pdf"
+      }
+    ]
+  }
+}

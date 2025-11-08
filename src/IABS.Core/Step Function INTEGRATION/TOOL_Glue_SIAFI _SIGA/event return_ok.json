@@ -1,0 +1,8 @@
+{
+  "status": "OK",
+  "request_id": "123456789",
+  "resultado": {
+    "protocolo": "SIAFI-20250816-001",
+    "mensagem": "Integração realizada com sucesso"
+  }
+}

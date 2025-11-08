@@ -1,0 +1,1 @@
+Dica: em produção, document_text virá do OCR/ETL. Aqui mantemos direto no payload para focar no ReAct+KB.

@@ -1,0 +1,34 @@
+{
+  "RequestId": "REQ-2025-08-16-000201",
+  "DocumentType": "Licitacao",
+  "Body": {
+    "Titulo": "Licitação Pública Nº 01/2025",
+    "NumeroProcesso": "LP-2025-0001",
+    "Objeto": "Aquisição de equipamentos de informática",
+    "OrgaoResponsavel": "Prefeitura Municipal de São Paulo",
+    "DataPublicacao": "2025-08-16",
+    "Anexos": [
+      {
+        "FileName": "edital.pdf",
+        "S3Path": "s3://iabs-documents/input/REQ-2025-08-16-000201/edital.pdf"
+      }
+    ]
+  }
+}
+{
+  "RequestId": "REQ-2025-08-16-000201",
+  "DocumentType": "Licitacao",
+  "Body": {
+    "Titulo": "Licitação Pública Nº 01/2025",
+    "NumeroProcesso": "LP-2025-0001",
+    "Objeto": "Aquisição de equipamentos de informática",
+    "OrgaoResponsavel": "Prefeitura Municipal de São Paulo",
+    "DataPublicacao": "2025-08-16",
+    "Anexos": [
+      {
+        "FileName": "edital.pdf",
+        "S3Path": "s3://iabs-documents/input/REQ-2025-08-16-000201/edital.pdf"
+      }
+    ]
+  }
+}

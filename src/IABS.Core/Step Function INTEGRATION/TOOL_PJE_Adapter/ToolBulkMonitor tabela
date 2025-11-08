@@ -1,0 +1,9 @@
+Tabela DynamoDB para monitoramento (ToolBulkMonitor)
+
+Partition Key: BatchID
+
+Sort Key: ProcessID
+
+Campos adicionais: Status, Message, Timestamp
+
+Isso permite criar dashboards ou relatórios por lote e por processo.

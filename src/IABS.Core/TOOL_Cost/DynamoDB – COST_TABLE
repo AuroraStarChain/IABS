@@ -1,0 +1,29 @@
+TableName: IABS_CostAggregator
+BillingMode: PAY_PER_REQUEST
+AttributeDefinitions:
+  - AttributeName: TenantID
+    AttributeType: S
+  - AttributeName: Timestamp
+    AttributeType: S
+  - AttributeName: RecordID
+    AttributeType: S
+KeySchema:
+  - AttributeName: TenantID
+    KeyType: HASH        # Partition Key = TenantID
+  - AttributeName: Timestamp
+    KeyType: RANGE       # Sort Key = Timestamp (ISO8601)
+GlobalSecondaryIndexes:
+  - IndexName: ScopeIndex
+    KeySchema:
+      - AttributeName: Scope
+        KeyType: HASH
+      - AttributeName: Timestamp
+        KeyType: RANGE
+    Projection:
+      ProjectionType: ALL
+  - IndexName: RecordIDIndex
+    KeySchema:
+      - AttributeName: RecordID
+        KeyType: HASH
+    Projection:
+      ProjectionType: ALL

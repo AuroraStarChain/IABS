@@ -1,0 +1,10 @@
+{
+  "RequestId": "123e4567-e89b-12d3-a456-426614174000",
+  "DocumentType": "MEMO",
+  "Status": "ERROR",
+  "ErrorType": "ExternalIntegrationError",
+  "ErrorMessage": "Falha ao enviar documento para o SEI. Serviço indisponível ou timeout.",
+  "Retries": 3,
+  "LastAttempt": "2025-08-16T12:34:56Z",
+  "ProtocoloSEI": null
+}

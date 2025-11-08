@@ -1,0 +1,8 @@
+Fluxo final:
+Upload de arquivo → dispara Lambda OCR
+
+Lambda inicia Textract (StartDocumentTextDetection) e retorna job_id
+
+Após delay ou via Step Function, Lambda iabs_textract_result_parser consulta o job_id
+
+Resultado é salvo na tabela iabs_ocr_results no DynamoDB

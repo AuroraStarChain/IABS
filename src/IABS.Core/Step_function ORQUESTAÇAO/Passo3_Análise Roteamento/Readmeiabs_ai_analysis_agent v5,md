@@ -1,0 +1,38 @@
+Principais Melhorias Implementadas:
+1. Sistema de Roteamento Inteligente
+Análise preliminar com BERTimbau para classificação documental
+
+Decisão automática do modelo primário baseado em confiança
+
+Fallback estratégico entre modelos
+
+2. Integração BERTimbau para Documentos Jurídicos
+Especializado em português brasileiro jurídico
+
+Identificação de tipos documentais e tópicos jurídicos
+
+Extração de entidades e relações jurídicas
+
+3. Prompt Enriquecido com Contexto Jurídico
+Insights do BERTimbau incorporados no prompt do Claude
+
+Contextualização específica para direito brasileiro
+
+Melhor qualidade nas análises de documentos jurídicos
+
+4. Estratégia Híbrida
+BERTimbau: Análise técnica jurídica (classificação, NER)
+
+Claude: Análise contextual e recomendações
+
+Combinação dos pontos fortes de cada modelo
+
+5. Configuração Flexível
+Thresholds ajustáveis para roteamento
+
+Ativação/desativação do BERTimbau por variável de ambiente
+
+Limites configuráveis para diferentes cenários
+
+Esta abordagem híbrida oferece o melhor dos dois mundos: a especialização do BERTimbau em documentos jurídicos em português e a capacidade generativa e contextual do Claude para análises mais amplas e recomendações.
+

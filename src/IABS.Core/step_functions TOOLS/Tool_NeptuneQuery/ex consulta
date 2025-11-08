@@ -1,0 +1,12 @@
+Exemplo para consultar vértices Pessoa
+json
+
+{
+  "operation": "query",
+  "gremlin_query": "g.V().hasLabel('Pessoa').valueMap()"
+}
+Teste local com SAM
+bash
+
+sam build
+sam local invoke ToolNeptuneQueryFunction --event event.json

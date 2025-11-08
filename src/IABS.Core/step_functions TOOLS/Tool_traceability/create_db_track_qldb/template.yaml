@@ -1,0 +1,57 @@
+Policies:
+  - Statement:
+      - Effect: Allow
+        Action:
+          - qldb:SendCommand
+          - qldb:ExecuteStatement
+        Resource: "*"
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  IABS - Lambda para rastreabilidade usando QLDB
+
+Globals:
+  Function:
+    Timeout: 10
+    MemorySize: 128
+    Runtime: python3.11
+    Environment:
+      Variables:
+        LEDGER_NAME: TrackLedger
+        TABLE_NAME: TraceLog
+        OFFLINE_MODE: "false"
+
+Resources:
+
+  CreateDBTrackQLDBFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: create_db_track_qldb/
+      Handler: app.lambda_handler
+      Layers:
+        - !Ref PyQldbLayer
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action:
+                - qldb:SendCommand
+                - qldb:ExecuteStatement
+                - qldb:ListLedgers
+                - qldb:CreateLedger
+                - qldb:DescribeLedger
+              Resource: "*"
+
+  PyQldbLayer:
+    Type: AWS::Serverless::LayerVersion
+    Properties:
+      LayerName: pyqldb-layer
+      Description: Layer contendo pyqldb e boto3
+      ContentUri: pyqldb-layer.zip
+      CompatibleRuntimes:
+        - python3.11
+
+Outputs:
+  CreateDBTrackQLDBFunction:
+    Description: "ARN da função Lambda CreateDBTrackQLDBFunction"
+    Value: !GetAtt CreateDBTrackQLDBFunction.Arn

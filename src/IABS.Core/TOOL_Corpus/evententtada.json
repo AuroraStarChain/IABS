@@ -1,0 +1,35 @@
+{
+  "CaseID": "TJSP-2025-001",
+  "TenantID": "TJ-SP",
+  "UserID": "USR-909",
+  "Process": {
+    "Type": "Judicial",
+    "SubType": "Apelação",
+    "Rules": { "Validation": "Strict" },
+    "Workflow": {
+      "ARN": "arn:aws:states:sa-east-1:123456789:stateMachine:IABS_Tools",
+      "ConfigSource": "2STE",
+      "Version": "v3.0"
+    }
+  },
+  "Document": {
+    "ID": "DOC-0001",
+    "S3Key": "iabs/tjsp/2025/001/original.pdf",
+    "Metadata": { "MimeType": "application/pdf" }
+  },
+  "Audit": {
+    "CorrelationID": "c123456-uuid",
+    "Timestamp": "2025-10-07T20:00:00Z",
+    "AgentTrace": "TOOL_Corpus_v3"
+  },
+  "Embeddings": {
+    "BERTimbau": "[768 floats]",
+    "Bedrock": "[1536 floats]"
+  },
+  "Persisted": {
+    "DynamoDB": "OK",
+    "S3": "OK",
+    "QLDB": "OK",
+    "SNS": "OK"
+  }
+}

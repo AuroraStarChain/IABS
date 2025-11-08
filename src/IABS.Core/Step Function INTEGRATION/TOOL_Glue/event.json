@@ -1,0 +1,12 @@
+{
+  "SOURCE_S3_PATH": "s3://iabs-datalake-bruto/siafi/2024-07/*.csv",
+  "DEST_S3_PATH": "s3://iabs-datalake-processado/siafi/",
+  "ORGAOS_S3_PATH": "s3://iabs-refs/orgaos.csv",
+  "OUTPUT_FORMAT": "parquet",
+  "PARTITION_BY": "ano,mes",
+  "WRITE_MODE": "append",
+  "CATALOG_DB": "iabs_financas",
+  "CATALOG_TABLE": "siafi_fatos"
+}
+# --- IGNORE ---
+These are recently edited files. Do not suggest code that has been deleted. 

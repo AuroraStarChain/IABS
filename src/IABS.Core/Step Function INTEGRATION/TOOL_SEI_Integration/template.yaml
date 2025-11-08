@@ -1,0 +1,41 @@
+Resources:
+  IntegrationSEIFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: Integration_SEI_Handler/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      MemorySize: 512
+      Timeout: 30
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IntegrationRequestsTable
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ToolSEIIntegration
+      Environment:
+        Variables:
+          DDB_TABLE: !Ref IntegrationRequestsTable
+          TOOL_SEI_INTEGRATION: !Ref ToolSEIIntegration
+
+  IntegrationRequestsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: IntegrationRequests
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: RequestId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: RequestId
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: TTL
+        Enabled: true
+
+  ToolSEIIntegration:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: Tool_SEI_Integration/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Timeout: 30

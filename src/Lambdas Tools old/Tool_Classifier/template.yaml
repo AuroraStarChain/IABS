@@ -1,0 +1,23 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Lambda Tool_Classifier usando Amazon Comprehend Custom
+
+Globals:
+  Function:
+    Timeout: 15
+    Runtime: python3.11
+    MemorySize: 256
+
+Resources:
+  ToolClassifierFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          COMPREHEND_ENDPOINT_ARN: "arn:aws:comprehend:REGION:ACCOUNT_ID:document-classifier-endpoint/SeuEndpoint"
+      Policies:
+        - ComprehendFullAccess
+        - S3ReadPolicy:
+            BucketName: "nome-do-seu-bucket"

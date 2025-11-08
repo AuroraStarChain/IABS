@@ -1,0 +1,16 @@
+{
+  "CaseID": "proc_2025_001",
+  "TenantID": "TJ-SP",
+  "UserID": "usr_789",
+  "DocumentID": "doc_abc123",
+  "ProcessType": "Judicial",
+  "SubType": "Petição Inicial",
+  "texto_juridico": "O autor João da Silva, CPF 123.456.789-00, ajuíza ação revisional contra o Banco XPTO S.A., referente a contrato firmado em 2019.",
+  "WorkflowARN": "arn:aws:states:us-east-1:123456789012:execution:IABS:proc_2025_001",
+  "ConfigSource": "Global",
+  "Version": "1.0",
+  "Metadata": {
+    "origem": "OCR",
+    "lingua": "pt-BR"
+  }
+}

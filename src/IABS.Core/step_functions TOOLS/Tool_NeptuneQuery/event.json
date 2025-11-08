@@ -1,0 +1,44 @@
+{
+  "operation": "create_vertex",
+  "label": "Pessoa",
+  "properties": {
+    "nome": "Maria Silva",
+    "cpf": "12345678901"
+  }
+}
+{
+  "action": "insert",
+  "actor": "Tool_Classifier",
+  "operation": "Classified",
+  "details": {
+    "document_type": "Sentença",
+    "confidence": 0.92
+  }
+}
+{
+  "action": "insert",
+  "actor": "Tool_Classifier",
+  "operation": "Classified",
+  "details": {
+    "document_type": "Sentença",
+    "confidence": 0.92
+  }
+}   
+{
+  "action": "insert",
+  "actor": "Tool_Classifier",
+  "operation": "Classified",
+  "details": {
+    "document_type": "Sentença",
+    "confidence": 0.92
+  }
+}
+{
+  "action": "insert",
+  "actor": "Tool_Classifier",
+  "operation": "Classified",
+  "details": {
+    "document_type": "Sentença",
+    "confidence": 0.92
+  }
+}   

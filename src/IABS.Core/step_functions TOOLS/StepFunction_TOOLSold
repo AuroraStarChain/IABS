@@ -1,0 +1,46 @@
+{
+  "Comment": "Workflow TOOLS para orquestrar Lambdas do projeto IABS",
+  "StartAt": "Tool_Classifier",
+  "States": {
+    "Tool_Classifier": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Classifier",
+      "Next": "Tool_LGPD_Check"
+    },
+    "Tool_LGPD_Check": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_LGPD_Check",
+      "Next": "Tool_NeptuneQuery"
+    },
+    "Tool_NeptuneQuery": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_NeptuneQuery",
+      "Next": "Tool_OCR"
+    },
+    "Tool_OCR": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_OCR",
+      "Next": "Tool_RAG_Query"
+    },
+    "Tool_RAG_Query": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_RAG_Query",
+      "Next": "Tool_RAG_Query_Fake"
+    },
+    "Tool_RAG_Query_Fake": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_RAG_Query_Fake",
+      "Next": "Tool_Signature"
+    },
+    "Tool_Signature": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Signature",
+      "Next": "Tool_Signature_Validator"
+    },
+    "Tool_Signature_Validator": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:Tool_Signature_Validator",
+      "End": true
+    }
+  }
+}

@@ -1,0 +1,21 @@
+Comandos de build/teste (SAM)
+# 1) Build do SAM
+sam build
+
+# 2) Teste local da Lambda de disparo do Glue
+sam local invoke ToolGlueTriggerFunction --event event.json
+
+# 3) Deploy (guiado) para produção
+sam deploy --guided
+
+Dicas & Operação
+
+Glue Job Arguments (override): você pode sobrescrever qualquer argumento do DefaultArguments ao iniciar via Lambda/CLI.
+
+Delimitador CSV: se sua fonte usar ;, altere no script: .option("delimiter",";").
+
+Catálogo p/ Athena: forneça CATALOG_DB e CATALOG_TABLE para a escrita já atualizar o Glue Catalog.
+
+Redshift: para gravar no Redshift, adicione o conector (JDBC) e use df.write.format("jdbc")... (posso incluir um trecho pronto se quiser).
+
+API/FTP: se precisar baixar do SIAFI online ou FTP, recomendo Lambda pré-ingestora que grave no SourceS3Path, ou um Glue Python Shell job com requests e upload no S3.

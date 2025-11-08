@@ -1,0 +1,11 @@
+Dicas de produção
+
+Idempotência: Se necessário, gere um idempotency-key baseado em (processo_numero, documento_id, tipo_documento) e salve o status em DynamoDB para evitar reenvio.
+
+Observabilidade: Mantenha correlation_id e propague-o para a Tool_SEI_Integration e futuros passos (logs, X-Ray, alarmes).
+
+Filtros de roteamento: Controle quais tipos vão ao SEI via ALLOWED_TIPOS (ex.: sentenca,publicacao_portaria).
+
+Erros transitórios: Se a Tool_SEI_Integration falar com API externa do SEI, aplique exponential backoff/retries lá.
+
+Segurança: Restringir lambda:InvokeFunction ao ARN do destino (e, se possível, por Condition de VPC/source ARN).

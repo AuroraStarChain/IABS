@@ -1,0 +1,169 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: TOOL_Glue - ETL SIAFI/SIGA com AWS Glue 3.0 e Lambda Trigger (SAM)
+
+Parameters:
+  GlueJobName:
+    Type: String
+    Default: SIAFI_ETL_JOB
+  GlueScriptS3Uri:
+    Type: String
+    Description: S3 URI do script do Glue (ex. s3://<bucket>/glue/scripts/siafi_etl_job.py)
+  SourceS3Path:
+    Type: String
+    Default: s3://iabs-datalake-bruto/siafi/2024-07/*.csv
+  DestS3Path:
+    Type: String
+    Default: s3://iabs-datalake-processado/siafi/
+  OrgaosS3Path:
+    Type: String
+    Default: ""
+    Description: "Opcional: s3://.../orgaos.csv"
+  OutputFormat:
+    Type: String
+    AllowedValues: [parquet, orc, csv]
+    Default: parquet
+  PartitionBy:
+    Type: String
+    Default: "ano,mes"
+  WriteMode:
+    Type: String
+    AllowedValues: [append, overwrite]
+    Default: append
+  CatalogDatabaseName:
+    Type: String
+    Default: iabs_financas
+  CatalogTableName:
+    Type: String
+    Default: siafi_fatos
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 30
+    MemorySize: 256
+
+Resources:
+  # --------- Glue Role (Job) ---------
+  GlueJobRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub glue-role-${GlueJobName}
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: glue.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole
+      Policies:
+        - PolicyName: GlueS3Access
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:ListBucket
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: "*"
+        - PolicyName: GlueDataCatalogAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - glue:GetDatabase
+                  - glue:GetDatabases
+                  - glue:CreateDatabase
+                  - glue:GetTable
+                  - glue:CreateTable
+                  - glue:UpdateTable
+                  - glue:GetPartition
+                  - glue:CreatePartition
+                  - glue:BatchCreatePartition
+                Resource: "*"
+        - PolicyName: CloudWatchLogsForGlue
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: "*"
+
+  # --------- Glue Catalog Database (para Athena) ---------
+  GlueCatalogDatabase:
+    Type: AWS::Glue::Database
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      DatabaseInput:
+        Name: !Ref CatalogDatabaseName
+        Description: "Catálogo para dados processados SIAFI/SIGA"
+
+  # --------- Glue Job ---------
+  SiafiGlueJob:
+    Type: AWS::Glue::Job
+    Properties:
+      Name: !Ref GlueJobName
+      Role: !GetAtt GlueJobRole.Arn
+      GlueVersion: "3.0"
+      Command:
+        Name: glueetl
+        ScriptLocation: !Ref GlueScriptS3Uri
+        PythonVersion: "3"
+      DefaultArguments:
+        "--job-language": "python"
+        "--enable-continuous-cloudwatch-log": "true"
+        "--enable-metrics": "true"
+        "--SOURCE_S3_PATH": !Ref SourceS3Path
+        "--DEST_S3_PATH": !Ref DestS3Path
+        "--ORGAOS_S3_PATH": !Ref OrgaosS3Path
+        "--OUTPUT_FORMAT": !Ref OutputFormat
+        "--PARTITION_BY": !Ref PartitionBy
+        "--WRITE_MODE": !Ref WriteMode
+        "--CATALOG_DB": !Ref CatalogDatabaseName
+        "--CATALOG_TABLE": !Ref CatalogTableName
+      ExecutionProperty:
+        MaxConcurrentRuns: 1
+      NumberOfWorkers: 2
+      WorkerType: G.1X
+      Description: "ETL SIAFI/SIGA: limpeza, normalização e enriquecimento"
+
+  # --------- Lambda Trigger (para testes via SAM local) ---------
+  ToolGlueTriggerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: tool-glue-trigger
+      Handler: lambda_function.lambda_handler
+      CodeUri: lambda/Tool_Glue_Trigger/
+      Environment:
+        Variables:
+          GLUE_JOB_NAME: !Ref GlueJobName
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - glue:StartJobRun
+                - glue:GetJobRun
+                - glue:BatchGetJobRuns
+              Resource: "*"
+        - AWSLambdaBasicExecutionRole
+
+Outputs:
+  GlueJobNameOut:
+    Description: Nome do Glue Job
+    Value: !Ref SiafiGlueJob
+  GlueTriggerLambdaName:
+    Description: Nome da Lambda de disparo
+    Value: !Ref ToolGlueTriggerFunction
+  GlueTriggerLambdaArn:
+    Description: ARN da Lambda de disparo (para permissões)
+    Value: !GetAtt ToolGlueTriggerFunction.Arn        

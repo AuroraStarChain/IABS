@@ -1,0 +1,24 @@
+Como testar localmente com SAM + SoftHSM
+Instalar SoftHSM no ambiente
+
+bash
+sudo apt install softhsm2
+Inicializar um slot e chave para teste
+
+bash
+softhsm2-util --init-token --slot 0 --label "TestToken"
+softhsm2-util --import mykey.pem --slot 0 --label "TestKey" --id 01 --pin 1234
+Rodar no modo ICP-Brasil simulado (não precisa SoftHSM)
+
+bash
+export ICP_BRASIL_MODE=true
+sam build
+sam local invoke ToolSignatureFunction --event tool_signature/event.json
+Rodar no modo CloudHSM/SoftHSM
+
+bash
+Copiar
+Editar
+export ICP_BRASIL_MODE=false
+sam build
+sam local invoke ToolSignatureFunction --event tool_signature/event.json

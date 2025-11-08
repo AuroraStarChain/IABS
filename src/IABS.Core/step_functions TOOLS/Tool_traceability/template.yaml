@@ -1,0 +1,131 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: TOOL_Traceability Lambda com Step Functions, DLQ e DynamoDB
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.11
+    MemorySize: 256
+
+Resources:
+
+  TraceabilityTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: Traceability
+      AttributeDefinitions:
+        - AttributeName: DocumentID
+          AttributeType: S
+      KeySchema:
+        - AttributeName: DocumentID
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+
+  TraceabilityDLQ:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: TraceabilityDLQ
+
+  ToolTraceabilityFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: TOOL_Traceability
+      Handler: TOOL_Traceability.lambda_handler
+      Environment:
+        Variables:
+          TRACE_TABLE: !Ref TraceabilityTable
+          DLQ_SNS_ARN: !Ref TraceabilityDLQ
+      Policies:
+        - SNSPublishMessagePolicy:
+            TopicName: TraceabilityDLQ
+        - DynamoDBCrudPolicy:
+            TableName: !Ref TraceabilityTable
+
+  ToolTraceabilityStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: TOOLS
+      RoleArn: !GetAtt StepFunctionsExecutionRole.Arn
+      DefinitionString: !Sub |
+        {
+          "Comment": "Workflow TOOLS com TOOL_Traceability",
+          "StartAt": "Traceability",
+          "States": {
+            "Traceability": {
+              "Type": "Task",
+              "Resource": "${ToolTraceabilityFunction.Arn}",
+              "Retry": [
+                {
+                  "ErrorEquals": ["States.ALL"],
+                  "IntervalSeconds": 2,
+                  "MaxAttempts": 3,
+                  "BackoffRate": 2.0
+                }
+              ],
+              "End": true
+            }
+          }
+        }
+
+  StepFunctionsExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: StepFunctionsExecutionRole
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: AllowLambdaDynamoDBSNS
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - lambda:InvokeFunction
+                  - dynamodb:PutItem
+                  - sns:Publish
+                Resource: "*"
+Outputs:
+  StateMachineARN:
+    Description: "ARN da Step Function"
+    Value: !Ref ToolTraceabilityStateMachine        
+  LambdaFunctionARN:
+    Description: "ARN da Função Lambda"    
+    Value: !Ref ToolTraceabilityFunction  
+  DynamoDBTableName:
+    Description: "Nome da tabela DynamoDB"  
+    Value: !Ref TraceabilityTable  
+  DLQTopicARN:
+    Description: "ARN do tópico SNS para DLQ"  
+    Value: !Ref TraceabilityDLQ   
+  ExecutionRoleARN:
+    Description: "ARN da Role de Execução da Step Function"
+    Value: !GetAtt StepFunctionsExecutionRole.Arn
+  ExecutionRoleName:
+    Description: "Nome da Role de Execução da Step Function"  
+    Value: !Ref StepFunctionsExecutionRole
+    Export:
+      Name: !Sub '${AWS::StackName}-ExecutionRoleName'  
+  DLQTopicName:
+    Description: "Nome do tópico SNS para DLQ"  
+    Value: !Ref TraceabilityDLQ
+
+    Export:
+      Name: !Sub '${AWS::StackName}-DLQTopicName' 
+  DynamoDBTableARN:
+    Description: "ARN da tabela DynamoDB"  
+    Value: !GetAtt TraceabilityTable.Arn  
+    Export:
+      Name: !Sub '${AWS::StackName}-DynamoDBTableARN'
+  LambdaFunctionName:
+
+    Description: "Nome da Função Lambda"    
+    Value: !Ref ToolTraceabilityFunction  
+    Export:
+      Name: !Sub '${AWS::StackName}-LambdaFunctionName' 
+      

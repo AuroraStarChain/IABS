@@ -1,0 +1,10 @@
+Entrada esperada: {  "document_hash": "abc123...",      // hash SHA256 do documento/token
+  "token_metadata": { ... },         // metadados relevantes
+  "certificate_id": "123456",        // identificador do certificado (ICP-Brasil ou interno)
+  "signer": "TJSP_AUTORIDADE_1"      // autoridade certificadora}
+
+Saída esperada:{
+  "statusCode": 200,
+  "signed_token": "base64assinatura==",
+  "signer": "TJSP_AUTORIDADE_1",
+  "timestamp": "2025-06-30T14:21:00Z"}

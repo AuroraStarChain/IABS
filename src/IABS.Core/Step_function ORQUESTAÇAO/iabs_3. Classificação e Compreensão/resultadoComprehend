@@ -1,0 +1,25 @@
+{
+    "language": "pt",
+    "entities": [
+        {
+            "Text": "João da Silva",
+            "Type": "PERSON",
+            "Score": 0.99
+        },
+        {
+            "Text": "Empresa XYZ",
+            "Type": "ORGANIZATION",
+            "Score": 0.95
+        }
+    ],
+    "key_phrases": [
+        { "Text": "contrato de fornecimento", "Score": 0.88 }
+    ],
+    "sentiment": "NEUTRAL",
+    "sentiment_score": {
+        "Positive": 0.05,
+        "Negative": 0.02,
+        "Neutral": 0.90,
+        "Mixed": 0.03
+    }
+}

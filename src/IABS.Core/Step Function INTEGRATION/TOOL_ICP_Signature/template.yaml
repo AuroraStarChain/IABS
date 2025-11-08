@@ -1,0 +1,57 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: TOOL_ICP_Signature integrado ao Step Functions INTEGRATION_EXTERNA
+
+Resources:
+  ToolICPSignatureFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: TOOL_ICP_Signature
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Timeout: 30
+      MemorySize: 256
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ToolExecutionTable
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt ToolDLQ.QueueName
+      Environment:
+        Variables:
+          DDB_TABLE: !Ref ToolExecutionTable
+          DLQ_URL: !Ref ToolDLQ
+
+  ToolExecutionTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ToolExecutions
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: RequestId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: RequestId
+          KeyType: HASH
+
+  ToolDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: DLQ_TOOL_ICP_Signature
+      MessageRetentionPeriod: 1209600  # 14 days in seconds (maximum retention period)
+      VisibilityTimeout: 300  # 5 minutes in seconds      
+      KmsMasterKeyId: alias/aws/sqs
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt ToolDLQ.Arn
+        maxReceiveCount: 5
+      Tags:
+        - Key: Name
+          Value: DLQ_TOOL_ICP_Signature 
+Outputs:
+  ToolICPSignatureFunctionArn:
+    Value: !GetAtt ToolICPSignatureFunction.Arn
+    Description: ARN da função Lambda TOOL_ICP_Signature
+    Export:
+      Name: ToolICPSignatureFunctionArn     
+  ToolExecutionTableName:
+    Value: !Ref ToolExecutionTable    

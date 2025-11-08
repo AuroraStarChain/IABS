@@ -1,0 +1,52 @@
+Características principais implementadas:
+
+Carrega padrões (regex) por TenantID + Category de uma tabela DynamoDB (RegexLibrary) — com fallback para padrões embutidos.
+
+Sanitiza/valida regex antes de usar (heurística para reduzir risco de ReDoS / injecção).
+
+Aplica múltiplos padrões, extrai campo, valor, start, end, regex_used.
+
+Gera saída JSON padronizada e grava no DynamoDB (tabela RegexParserOutput) e opcionalmente no S3.
+
+Métricas (CloudWatch) via logs e contadores simples (exportáveis).
+
+Suporta configuração via variáveis de ambiente.
+
+Tratamento de erros, retry-friendly, idempotente por RecordID.
+
+
+
+
+Notas operacionais / recomendações rápidas
+
+DynamoDB RegexLibrary schema sugerido: PK = TenantID, SK = Category, atributos: RegexSetName, Patterns (lista de objetos {"field","pattern","flags","priority"}).
+
+Permissões Lambda (IAM):
+
+dynamodb:GetItem na RegexLibrary
+
+dynamodb:PutItem na RegexParserOutput
+
+s3:PutObject no bucket OUTPUT_S3_BUCKET (se usado)
+
+comprehend:DetectDominantLanguage (opcional)
+
+Observability: adicionar métricas CloudWatch custom (ex: ExtractedFieldsCount, PatternsUsed) via CloudWatch Embedded Metrics ou SDK para métricas estruturadas.
+
+Testes: criar unit tests com textos exemplares (judicial, administrativo, tributário) e um set de regex.
+
+Segurança: revisar os NEGATIVE_HEURISTICS e ampliar conforme padrões que vocês consideram perigosos.
+
+**O que este código faz**
+
+✅ Carrega padrões do S3 (por TenantID e Contexto) ou usa padrões locais.
+✅ Extrai múltiplos campos via regex.
+✅ Exibe resultados no terminal.
+✅ Pode gravar automaticamente no DynamoDB (IABS_Regex_Results).
+✅ Log estruturado compatível com CloudWatch.
+
+🧩 Saída esperada (exemplo judicial)
+=== RESULTADOS EXTRAÍDOS ===
+NumeroProcesso: 0001234-56.2024.8.26.0000
+ValorCausa: R$ 12.345,67
+NomeJuiz: Juiz: Carlos Alberto de Souza

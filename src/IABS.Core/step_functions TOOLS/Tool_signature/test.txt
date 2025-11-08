@@ -1,0 +1,35 @@
+Como testar localmente com SAM
+Crie a estrutura de pastas e coloque os arquivos conforme acima.
+
+(Opcional) Se for testar pem, gere uma chave RSA para desenvolvimento:
+
+bash
+mkdir -p local_keys
+# gerar RSA 2048 sem senha (somente para testes!)
+openssl genpkey -algorithm RSA -out local_keys/test_key.pem -pkeyopt rsa_keygen_bits:2048
+Build e invoke:
+
+bash
+sam build
+# teste offline (padrão)
+sam local invoke ToolSignatureFunction --event tool_signature/event.json
+
+# teste PEM (ajuste event.json para mode=pem e pem_key_path)
+sam local invoke ToolSignatureFunction --event tool_signature/event.json
+
+# teste KMS (requer credenciais AWS ou role de execução com KMS Sign)
+sam local invoke ToolSignatureFunction --event tool_signature/event.json
+Para rodar com variável de ambiente SIGN_MODE override:
+
+bash
+
+SIGN_MODE=pem sam local invoke ToolSignatureFunction --event tool_signature/event.json
+Observações importantes / segurança / produção
+ACM e ICP-Brasil: o Amazon ACM público não permite exportar chaves privadas, então assinar diretamente com ACM não é trivial — o caminho de produção costuma envolver: (a) uso de KMS com chaves assimétricas (recomendado), ou (b) uso de CloudHSM com PKCS#11/integração customizada para operações de assinatura. Se quiser, eu posso gerar um esboço com CloudHSM PKCS#11 (ex.: usando SoftHSM local para testes).
+
+No KMS, a API Sign exige que a chave seja uma chave assimétrica apropriada; verifique o algoritmo e o tipo (RSA/ECC). O template.yaml concede kms:Sign globalmente apenas para facilitar testes — em produção restrinja ao ARN da chave.
+
+Proteja sempre as chaves privadas: nunca coloque chaves privadas reais no repositório. Use secrets managers ou ACM Private CA / CloudHSM conforme políticas de segurança.
+
+O modo offline é intencionalmente simples e seguro para testes locais (não use em produção).
+

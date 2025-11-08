@@ -1,0 +1,22 @@
+
+🔹 Observações
+
+Entrada → inclui RequestId único, DocumentType e Body com conteúdo e anexos (S3).
+
+Lambda Executada → sempre Tool_SEI_Integration que aplica:
+
+Mapeamento de headers/metadata por tipo de documento
+
+Envio para SEI
+
+Retry com backoff em caso de falha
+
+Idempotência via DynamoDB (checagem de RequestId)
+
+Saída → JSON com ProtocoloSEI, Status (SUCCESS ou ERROR) e Metadata.
+
+Retry/Backoff → até 3 tentativas automáticas para erros temporários (ex.: timeout, indisponibilidade SEI).
+
+Idempotência → se o RequestId já foi processado, Lambda retorna imediatamente sem reenviar.
+
+Intervenção Humana → necessária apenas se Status = ERROR e retries esgotados.

@@ -1,0 +1,60 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Tracing: Active
+
+
+Parameters:
+BedrockKbId:
+Type: String
+Description: Knowledge Base ID no Amazon Bedrock
+ClaudeModelId:
+Type: String
+Default: anthropic.claude-3-sonnet-20240229-v1:0
+BertEndpointName:
+Type: String
+Default: bertimbau-ner-endpoint
+
+
+Resources:
+ReActAgentFunction:
+Type: AWS::Serverless::Function
+Properties:
+CodeUri: src/
+Handler: agent_react_bedrock.lambda_handler
+Environment:
+Variables:
+BEDROCK_KB_ID: !Ref BedrockKbId
+CLAUDE_MODEL_ID: !Ref ClaudeModelId
+BERT_ENDPOINT: !Ref BertEndpointName
+Policies:
+- Version: '2012-10-17'
+Statement:
+- Effect: Allow
+Action:
+- bedrock:InvokeModel
+- bedrock:InvokeModelWithResponseStream
+- bedrock:Retrieve
+- bedrock:RetrieveAndGenerate
+Resource: '*'
+- Effect: Allow
+Action:
+- sagemaker:InvokeEndpoint
+Resource: '*'
+- Effect: Allow
+Action:
+- logs:CreateLogGroup
+- logs:CreateLogStream
+- logs:PutLogEvents
+Resource: '*'
+Events:
+ApiInvoke:
+Type: Api
+Properties:
+Path: /react/process
+Method: post
+
+
+Outputs:
+FunctionArn:
+Value: !GetAtt ReActAgentFunction.Arn
+ApiEndpoint:
+Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/react/process"

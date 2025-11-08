@@ -1,0 +1,37 @@
+Ajuste AWS::Serverless::Function conforme sua política de segurança. Para testes locais você pode usar Resource: "*", mas em produção substitua pelo ARN da chave KMS.
+- template.yaml — recurso SAM com política KMS mínima (para testes, coloque Resource: "*" ou troque pelo ARN da sua chave assim que testar).
+- requirements.txt — dependências necessárias (boto3, cryptography, pyyaml).     
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_Signature_Validator - valida assinatura usando AWS KMS
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.11
+    MemorySize: 256
+
+Resources:
+  ToolSignatureValidatorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: tool_signature_validator/
+      Handler: app.lambda_handler
+      Environment:
+        Variables:
+          AWS_REGION: "us-east-1"
+          OFFLINE_MODE: "true" # alterar para "false" para usar KMS real
+          DEFAULT_KMS_KEY_ID: "" # opcional: ARN ou ID da chave assim não precisa enviar via evento
+      Policies:
+        - Statement:
+            Effect: Allow
+            Action:
+              - "kms:Verify"
+            Resource: "*"  # Em produção, troque pelo ARN da sua chave: arn:aws:kms:...:key/...
+  # Outputs para facilitar invocação local
+Outputs:
+  ToolSignatureValidatorFunction:
+    Description: Tool Signature Validator Function
+    Value: !Ref ToolSignatureValidatorFunction
+    Export:
+      Name: ToolSignatureValidatorFunction

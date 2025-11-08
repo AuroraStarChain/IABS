@@ -1,0 +1,43 @@
+{
+  "requestId": "req-12345-abc",
+  "idempotencyKey": "idemp-12345-abc",
+  "dados": {
+    "tipo": "INTEGRACAO",
+    "origem": "sistema-x",
+    "conteudo": {"exemplo": true, "valor": 42}
+  }
+}
+{
+  "status": "success",
+  "message": "Event processed successfully",
+  "timestamp": "2023-10-01T12:00:00Z"
+}
+{
+  "error": null,
+  "retryable": true,
+  "nextSteps": ["processEvent", "logSuccess"]
+}   
+{
+  "eventId": "evt-12345-abc",
+  "eventType": "INTEGRATION_REQUEST",
+  "createdAt": "2023-10-01T12:00:00Z",
+  "source": "sistema-x",
+  "details": {
+    "requestId": "req-12345-abc",
+    "idempotencyKey": "idemp-12345-abc",
+    "data": {
+      "tipo": "INTEGRACAO",
+      "conteudo": {"exemplo": true, "valor": 42}
+    }
+  }
+}   
+{
+  "status": "pending",
+  "processingTime": "2023-10-01T12:00:05Z",
+  "nextAction": "awaitConfirmation"
+}
+{
+  "confirmationRequired": true,
+  "confirmationDeadline": "2023-10-01T12:30:00Z",
+  "contactInfo": {
+    "email": "              

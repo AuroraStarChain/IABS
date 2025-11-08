@@ -1,0 +1,126 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Step Function INTEGRACAO -> Lambda Tool_SQS+DLQ persistindo dados no DLQ com idempotência via DynamoDB.
+
+Globals:
+  Function:
+    Runtime: python3.11
+    Timeout: 15
+    MemorySize: 256
+    Tracing: Active
+    Environment:
+      Variables:
+        LOG_LEVEL: INFO
+        IDEMPOTENCY_ENABLED: 'true'   # 'true' para ativar idempotência via DynamoDB
+  Api:
+    TracingEnabled: true
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: integracao-dlq
+  MessageGroupId:
+    Type: String
+    Default: integracao
+
+Resources:
+
+  # Dead-Letter Queue (FIFO) para persistência
+  DLQQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: !Sub '${ProjectName}-dlq.fifo'
+      FifoQueue: true
+      ContentBasedDeduplication: true
+      VisibilityTimeout: 30
+
+  # Tabela de idempotência (opcional, controlada por env IDEMPOTENCY_ENABLED)
+  IdempotencyTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${ProjectName}-idempotency'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+
+  # Lambda: Tool_SQS+DLQ (nome sem '+' por restrições AWS)
+  ToolSQSDLQFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub '${ProjectName}-Tool_SQS_DLQ'
+      CodeUri: src/tool_sqs_dlq/
+      Handler: app.lambda_handler
+      Environment:
+        Variables:
+          DLQ_URL: !Ref DLQQueue
+          IDEMPOTENCY_TABLE: !Ref IdempotencyTable
+          MESSAGE_GROUP_ID: !Ref MessageGroupId
+      Policies:
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt DLQQueue.QueueName
+        - DynamoDBCrudPolicy:
+            TableName: !Ref IdempotencyTable
+        - CloudWatchPutMetricPolicy: {}
+      Events:
+        # opcional: habilitar invocação via API para debug
+        InvokeForDebug:
+          Type: Api
+          Properties:
+            Path: /dlq/persist
+            Method: POST
+
+  # Step Function INTEGRACAO que chama a Lambda
+  IntegracaoStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub '${ProjectName}-INTEGRACAO'
+      Definition:
+        Comment: 'INTEGRACAO -> Persiste payload no DLQ via Tool_SQS+DLQ'
+        StartAt: PersistirNoDLQ
+        States:
+          PersistirNoDLQ:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke
+            OutputPath: $.Payload
+            Parameters:
+              FunctionName: !Ref ToolSQSDLQFunction
+              Payload.$: $
+            Retry:
+              - ErrorEquals: ["Lambda.ServiceException","Lambda.AWSLambdaException","Lambda.SdkClientException"]
+                IntervalSeconds: 2
+                MaxAttempts: 2
+                BackoffRate: 2.0
+            Catch:
+              - ErrorEquals: ["States.ALL"]
+                ResultPath: $.error
+                Next: Falha
+            End: true
+          Falha:
+            Type: Fail
+            Cause: "Falha ao persistir no DLQ"
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ToolSQSDLQFunction
+
+Outputs:
+  StateMachineArn:
+    Value: !Ref IntegracaoStateMachine
+  ToolSQSDLQFunctionArn:
+    Value: !GetAtt ToolSQSDLQFunction.Arn
+  DLQUrl:
+    Value: !Ref DLQQueue
+  IdempotencyTableName:
+    Value: !Ref IdempotencyTable
+  IdempotencyTableArn:
+    Value: !GetAtt IdempotencyTable.Arn       
+  ProjectName:
+    Value: !Ref ProjectName    
+  MessageGroupId:
+    Value: !Ref MessageGroupId  

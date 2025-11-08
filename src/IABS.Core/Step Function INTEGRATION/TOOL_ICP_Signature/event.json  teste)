@@ -1,0 +1,36 @@
+🔹 event.json (Entrada de teste)
+{
+  "RequestId": "req_123",
+  "DocumentId": "icp_001",
+  "DocumentContent": "Arquivo PDF a ser assinado digitalmente"
+}
+
+🔹 response.json (Saída esperada)
+{
+  "status": "OK",
+  "result": {
+    "tool_name": "TOOL_ICP_Signature",
+    "document_id": "icp_001",
+    "text": "Documento assinado digitalmente conforme ICP-Brasil.",
+    "metadata": {
+      "tipo": "assinatura",
+      "padrao": "ICP-Brasil"
+    }
+  }
+}
+
+🔹 requirements.txt
+boto3
+
+
+👉 Esse TOOL_ICP_Signature já está pronto para:
+
+Rodar com SAM (sam build && sam local invoke)
+
+Produção em Step Functions (INTEGRATION_EXTERNA)
+
+Gerenciar idempotência no DynamoDB
+
+Ter retries automáticos em caso de falha
+
+Enviar erros para DLQ (SQS)

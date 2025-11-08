@@ -1,0 +1,5 @@
+{
+  "status": "ERRO",
+  "request_id": "123456789",
+  "mensagem": "Erro ao chamar Tool_Glue: Lambda não encontrada"
+}

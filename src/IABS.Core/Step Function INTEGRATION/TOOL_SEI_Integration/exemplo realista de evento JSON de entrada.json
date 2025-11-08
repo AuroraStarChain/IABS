@@ -1,0 +1,37 @@
+{
+  "RequestId": "REQ-2025-08-16-000123",
+  "DocumentType": "PeticaoInicial",
+  "Body": {
+    "ProcessNumber": "0001234-56.2025.8.26.0100",
+    "Parties": [
+      {
+        "Name": "João da Silva",
+        "Role": "Autor"
+      },
+      {
+        "Name": "Empresa XYZ Ltda",
+        "Role": "Réu"
+      }
+    ],
+    "Content": "Excelentíssimo Senhor Doutor Juiz de Direito da Vara Cível da Comarca de São Paulo...",
+    "Attachments": [
+      {
+        "FileName": "comprovante_pagamento.pdf",
+        "S3Path": "s3://iabs-documents/input/REQ-2025-08-16-000123/comprovante_pagamento.pdf"
+      },
+      {
+        "FileName": "contrato.pdf",
+        "S3Path": "s3://iabs-documents/input/REQ-2025-08-16-000123/contrato.pdf"
+      }
+    ]
+  }
+}
+    "Metadata": {
+        "SourceSystem": "IABS",
+        "Timestamp": "2025-08-16T12:45:30Z"
+    }
+    }       
+    "Metadata": {
+        "SourceSystem": "IABS",
+        "Timestamp": "2025-08-16T12:45:30Z"
+    }   

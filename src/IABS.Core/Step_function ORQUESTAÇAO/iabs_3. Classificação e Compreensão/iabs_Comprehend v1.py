@@ -1,0 +1,1 @@
+incorporado na v2 do OCR # type: ignore

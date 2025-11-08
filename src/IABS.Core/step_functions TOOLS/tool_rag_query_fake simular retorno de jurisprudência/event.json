@@ -1,0 +1,24 @@
+{
+  "query": "petição inicial - acidente de trânsito",
+  "max_results": 5
+}
+{
+  "texto_juridico": "O autor move a presente ação de indenização por danos morais e materiais em razão de acidente de trânsito ocorrido em 2023.",
+  "tipo_documento": "petição"
+}
+{
+  "texto_juridico": "A parte autora requer a condenação do réu ao pagamento de indenização por danos causados em acidente automobilístico.",
+  "tipo_documento": "petição"
+}
+{
+  "texto_juridico": "Em decorrência do acidente, o autor sofreu lesões que resultaram em despesas médicas significativas.",
+  "tipo_documento": "petição"
+}
+{
+  "texto_juridico": "O réu foi considerado culpado pelo acidente, conforme laudo pericial apresentado nos autos.",
+  "tipo_documento": "petição"
+}
+{
+  "texto_juridico": "A ação busca reparação por danos materiais e morais decorrentes do acidente de trânsito.",
+  "tipo_documento": "petição"
+}

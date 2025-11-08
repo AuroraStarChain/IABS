@@ -1,0 +1,61 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_PJE_Adapter Lambda com Step Functions, DLQ e ingest
+
+Resources:
+  ToolPJEAdapter:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: Tool_PJE_Adapter
+      Handler: tool_pje_adapter.lambda_handler
+      Runtime: python3.11
+      MemorySize: 256
+      Timeout: 15
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - dynamodb:PutItem
+            Resource: 
+              - arn:aws:dynamodb:*:*:table/KnowledgeBaseDocuments
+              - arn:aws:dynamodb:*:*:table/ToolDLQ
+      Environment:
+        Variables:
+          ENV: "prod"
+
+  # Step Function INTEGRACAO (simplificada)
+  StepFunctionIntegracao:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: INTEGRACAO
+      RoleArn: arn:aws:iam::123456789012:role/service-role/StepFunctionsExecutionRole
+      DefinitionString: !Sub |
+        {
+          "StartAt": "ToolPJE",
+          "States": {
+            "ToolPJE": {
+              "Type": "Task",
+              "Resource": "${ToolPJEAdapter.Arn}",
+              "Retry": [
+                {
+                  "ErrorEquals": ["PermissionError"],
+                  "IntervalSeconds": 2,
+                  "MaxAttempts": 3,
+                  "BackoffRate": 2.0
+                }
+              ],
+              "Catch": [
+                {
+                  "ErrorEquals": ["States.ALL"],
+                  "Next": "DLQ"
+                }
+              ],
+              "End": true
+            },
+            "DLQ": {
+              "Type": "Fail",
+              "Cause": "Falha persistente no Tool_PJE_Adapter"
+            }
+          }
+        }

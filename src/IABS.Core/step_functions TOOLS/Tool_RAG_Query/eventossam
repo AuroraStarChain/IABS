@@ -1,0 +1,23 @@
+Arquivo de Evento de Teste: events/event.json
+{
+  "document_id": "rag_001",
+  "query": "O que diz o artigo 5º da Constituição Brasileira?"
+}
+
+📌 Saída Esperada: events/expected_output.json
+{
+  "tool_name": "TOOL_RAG_Query",
+  "document_id": "rag_001",
+  "text": "Resposta gerada pelo RAG para consulta: O que diz o artigo 5º da Constituição Brasileira?",
+  "metadata": {
+    "tipo": "consulta",
+    "jurisdicao": "BR"
+  },
+  "status": "success"
+}
+
+
+👉 Assim você consegue rodar localmente com SAM:
+
+sam build
+sam local invoke ToolRAGQueryFunction --event events/event.json

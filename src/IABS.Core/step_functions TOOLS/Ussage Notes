@@ -1,0 +1,29 @@
+Key Features Implemented:
+Dynamic Workflow Routing - Uses Claude 3 to determine document type
+
+Parallel Processing - ThreadPoolExecutor for concurrent operations
+
+Dead-Letter Queue - SQS-based retry mechanism with configurable max attempts
+
+Error Handling - Comprehensive try-catch blocks with retry logic
+
+Modular Design - Separated functions for each processing step
+
+Usage Notes:
+Set all required environment variables before deployment
+
+Ensure Lambda execution role has permissions for all AWS services used
+
+The DLQ must be created before deployment
+
+Workflow Lambdas should follow naming convention: workflow-<type>
+
+Suggested Improvements:
+Add exponential backoff to retry logic
+
+Implement CloudWatch logging for better observability
+
+Add input validation for the base64 document
+
+Consider using Step Functions for complex workflow orchestration
+

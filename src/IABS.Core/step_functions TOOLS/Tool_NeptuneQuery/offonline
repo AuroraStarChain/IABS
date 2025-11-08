@@ -1,0 +1,24 @@
+Como usar no modo offline (teste SAM)
+Garanta que as variáveis OFFLINE_MODE estão "true" (já está no template).
+
+Execute:
+
+bash
+
+sam build
+sam local invoke ToolValidationLexFunction --event Tool_Validation_Lex/event.json
+sam local invoke ToolNeptuneQueryFunction --event Tool_NeptuneQuery/event_create.json
+📌 Como usar no modo online (Neptune real)
+Altere no template.yaml:
+
+yaml
+
+OFFLINE_MODE: "false"
+NEPTUNE_ENDPOINT: "meu-cluster-neptune.cluster-xxxxxxxxx.us-east-1.neptune.amazonaws.com"
+NEPTUNE_PORT: "8182"
+Faça o deploy:
+
+bash
+
+sam build
+sam deploy --guided

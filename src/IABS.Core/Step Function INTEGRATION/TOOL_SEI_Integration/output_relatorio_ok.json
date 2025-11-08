@@ -1,0 +1,17 @@
+{
+  "RequestId": "REQ-2025-08-16-000203",
+  "DocumentType": "Relatorio",
+  "Status": "SUCCESS",
+  "ProtocoloSEI": "SEI-2025-000203",
+  "Mensagem": "Relatório integrado com sucesso no SEI.",
+  "Metadata": {
+    "DataEnvio": "2025-08-16T13:00:00Z",
+    "UsuarioResponsavel": "lambda-tool-sei",
+    "Tentativas": 1,
+    "HeadersUtilizados": {
+      "Content-Type": "application/json",
+      "X-SEI-Tipo-Documento": "Relatorio",
+      "X-SEI-Prioridade": "Normal"
+    }
+  }
+}

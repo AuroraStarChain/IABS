@@ -1,0 +1,34 @@
+{
+  "RequestId": "REQ-2025-08-16-000201",
+  "DocumentType": "Licitacao",
+  "Status": "SUCCESS",
+  "ProtocoloSEI": "SEI-2025-000201",
+  "Mensagem": "Documento de licitação integrado com sucesso no SEI.",
+  "Metadata": {
+    "DataEnvio": "2025-08-16T11:00:00Z",
+    "UsuarioResponsavel": "lambda-tool-sei",
+    "Tentativas": 1,
+    "HeadersUtilizados": {
+      "Content-Type": "application/json",
+      "X-SEI-Tipo-Documento": "Licitacao",
+      "X-SEI-Prioridade": "Alta"
+    }
+  }
+}
+{
+  "RequestId": "REQ-2025-08-16-000201",
+  "DocumentType": "Licitacao",
+  "Status": "SUCCESS",
+  "ProtocoloSEI": "SEI-2025-000201",
+  "Mensagem": "Documento de licitação integrado com sucesso no SEI.",
+  "Metadata": {
+    "DataEnvio": "2025-08-16T11:00:00Z",
+    "UsuarioResponsavel": "lambda-tool-sei",
+    "Tentativas": 1,
+    "HeadersUtilizados": {
+      "Content-Type": "application/json",
+      "X-SEI-Tipo-Documento": "Licitacao",
+      "X-SEI-Prioridade": "Alta"
+    }
+  }
+}   

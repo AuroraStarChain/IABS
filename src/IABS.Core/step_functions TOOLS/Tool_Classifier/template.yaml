@@ -1,0 +1,30 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: TOOL_Classifier Lambda com Step Functions + DLQ
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.12
+    MemorySize: 512
+
+Resources:
+  TOOLClassifierFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: TOOL_Classifier
+      Handler: app.lambda_handler
+      CodeUri: TOOL_Classifier/
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - AmazonSQSFullAccess
+      Environment:
+        Variables:
+          DLQ_URL: !Ref ToolDLQ
+
+  ToolDLQ:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: TOOL_DLQ
+      VisibilityTimeout: 60
+      MessageRetentionPeriod: 1209600  # 14 days in seconds

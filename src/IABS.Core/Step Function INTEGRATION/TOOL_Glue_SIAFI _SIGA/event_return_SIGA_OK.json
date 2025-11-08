@@ -1,0 +1,8 @@
+{
+  "status": "OK",
+  "request_id": "REQ002",
+  "resultado": {
+    "protocolo": "SIGA-20250816-045",
+    "mensagem": "Integração SIGA realizada com sucesso"
+  }
+}

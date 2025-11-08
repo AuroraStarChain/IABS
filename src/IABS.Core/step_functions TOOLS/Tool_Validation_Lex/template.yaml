@@ -1,0 +1,43 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_Validation_Lex - Lambda para validação jurídica com integração ao Tool_RAG_Query
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.12
+    MemorySize: 512
+
+Resources:
+  ToolValidationLexFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          BEDROCK_MODEL: anthropic.claude-3-sonnet-20240229-v1:0
+          AWS_REGION: us-east-1
+          TOOL_RAG_QUERY_ARN: Tool_RAG_Query
+          OFFLINE_MODE: "false"  # Modo online por padrão 
+          BEDROCK_MODEL: anthropic.claude-3-sonnet-20240229-v1:0
+          TOOL_RAG_QUERY_ARN_FAKE: !Ref ToolRAGQueryFakeFunction
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - "bedrock:InvokeModel"
+              Resource: "*"
+        - Statement:
+            - Effect: Allow
+              Action:
+                - "lambda:InvokeFunction"
+              Resource: "*"
+
+Outputs:
+  ToolValidationLexFunction:
+    Description: Tool_Validation_Lex Lambda Function ARN
+    Value: 
+      Fn::GetAtt: 
+        - ToolValidationLexFunction
+        - Arn

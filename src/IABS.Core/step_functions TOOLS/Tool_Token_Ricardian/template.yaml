@@ -1,0 +1,27 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_Token_Ricardian - Converte documento jurídico em token Ricardian
+
+Globals:
+  Function:
+    Timeout: 15
+    Runtime: python3.11
+    MemorySize: 256
+
+Resources:
+  ToolTokenRicardianFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: tool_token_ricardian/
+      Handler: app.lambda_handler
+      Environment:
+        Variables:
+          OFFLINE_MODE: "true"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+
+Outputs:
+  ToolTokenRicardianFunction:
+    Value:
+      Ref: ToolTokenRicardianFunction
+    Description: "Tool_Token_Ricardian Function ARN"

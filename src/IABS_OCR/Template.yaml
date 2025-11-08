@@ -1,0 +1,140 @@
+{
+  "Comment": "Document Ingestion Workflow for IABS_OCR",
+  "StartAt": "ValidateInput",
+  "States": {
+    "ValidateInput": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:123456789012:function:validate-input",
+      "Parameters": {
+        "event.$": "$",
+        "knowledgeBaseId": "${KnowledgeBaseId}",
+        "dataSourceId": "${DataSourceId}"
+      },
+      "Next": "BackupToS3",
+      "Catch": [
+        {
+          "ErrorEquals": ["ValidationError"],
+          "Next": "ValidationFailed"
+        }
+      ]
+    },
+    "BackupToS3": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:123456789012:function:backup-to-s3",
+      "Parameters": {
+        "documentId.$": "$.documentId",
+        "content.$": "$.content",
+        "metadata.$": "$.metadata",
+        "tenantId.$": "$.tenantId"
+      },
+      "Next": "IngestToKnowledgeBase",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "BackupFailed",
+          "Comment": "Continue even if backup fails"
+        }
+      ]
+    },
+    "IngestToKnowledgeBase": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:123456789012:function:ingest-to-kb",
+      "Parameters": {
+        "documentId.$": "$.documentId",
+        "content.$": "$.content",
+        "metadata.$": "$.metadata",
+        "knowledgeBaseId": "${KnowledgeBaseId}",
+        "dataSourceId": "${DataSourceId}"
+      },
+      "Retry": [
+        {
+          "ErrorEquals": ["BedrockServiceException", "TimeoutError"],
+          "IntervalSeconds": 2,
+          "MaxAttempts": 3,
+          "BackoffRate": 2
+        }
+      ],
+      "Next": "UpdateMetadata",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "IngestionFailed"
+        }
+      ]
+    },
+    "UpdateMetadata": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:123456789012:function:update-metadata",
+      "Parameters": {
+        "documentId.$": "$.documentId",
+        "tenantId.$": "$.tenantId",
+        "ingestionStatus": "SUCCESS",
+        "timestamp.$": "$$.State.EnteredTime"
+      },
+      "Next": "SendSuccessNotification",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "MetadataUpdateFailed",
+          "Comment": "Continue even if metadata update fails"
+        }
+      ]
+    },
+    "SendSuccessNotification": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${SuccessTopicArn}",
+        "Message": {
+          "documentId.$": "$.documentId",
+          "tenantId.$": "$.tenantId",
+          "status": "SUCCESS",
+          "timestamp.$": "$$.State.EnteredTime"
+        }
+      },
+      "End": true
+    },
+    "ValidationFailed": {
+      "Type": "Fail",
+      "Cause": "Input validation failed",
+      "Error": "ValidationError"
+    },
+    "BackupFailed": {
+      "Type": "Pass",
+      "Next": "IngestToKnowledgeBase",
+      "Comment": "Continue processing despite backup failure"
+    },
+    "IngestionFailed": {
+      "Type": "Task",
+      "Resource": "arn:aws:lambda:us-east-1:123456789012:function:update-metadata",
+      "Parameters": {
+        "documentId.$": "$.documentId",
+        "tenantId.$": "$.tenantId",
+        "ingestionStatus": "FAILED",
+        "error.$": "$.Error",
+        "timestamp.$": "$$.State.EnteredTime"
+      },
+      "Next": "SendFailureNotification"
+    },
+    "MetadataUpdateFailed": {
+      "Type": "Pass",
+      "Next": "SendSuccessNotification",
+      "Comment": "Continue to notification despite metadata update failure"
+    },
+    "SendFailureNotification": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "${FailureTopicArn}",
+        "Message": {
+          "documentId.$": "$.documentId",
+          "tenantId.$": "$.tenantId",
+          "status": "FAILED",
+          "error.$": "$.Error",
+          "timestamp.$": "$$.State.EnteredTime"
+        }
+      },
+      "End": true
+    }
+  }
+}

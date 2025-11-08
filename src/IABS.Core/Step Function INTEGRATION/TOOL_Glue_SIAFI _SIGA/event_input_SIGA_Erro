@@ -1,0 +1,10 @@
+{
+  "request_id": "REQ002",
+  "sistema": "SIGA",
+  "dados": {
+    "departamento": "5678",       // Código do departamento no SIGA
+    "tipo_movimento": "RECEITA",  // Tipo de movimentação financeira
+    "valor": 2000.75,              // Valor da operação
+    "descricao": "Registro de receita SIGA"
+  }
+}

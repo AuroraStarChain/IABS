@@ -1,0 +1,17 @@
+Estrutura final da tabela DynamoDB
+
+Partition Key (PK): TenantID
+
+Sort Key (SK): RecordID
+
+Atributos extras recomendados:
+
+Scope → ("Federal", "Estadual", "Municipal")
+
+Category → Ex.: "HITL", "Infra", "LLM"
+
+Hours / HourlyRate / ExtraCosts / TotalCost
+
+Period → Ex.: "2025-09" (usado no índice secundário)
+
+Status → "Registered", "Processed", etc.

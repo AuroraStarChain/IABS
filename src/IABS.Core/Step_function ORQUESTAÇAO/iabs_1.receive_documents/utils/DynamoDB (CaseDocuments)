@@ -1,0 +1,41 @@
+Schema DynamoDB (CaseDocuments)
+
+Recomendação para multi-tenant + performance:
+
+Partition Key (PK): TenantID#CaseID (garante isolamento por tenant e caso).
+
+Sort Key (SK): DocumentID.
+
+Atributos: OCRContent (base64), Metadata (JSON), CreatedAt (ISO8601), RecordID (UUID).
+
+Exemplo do Item:
+{
+  "TenantID#CaseID": "TJSP#12345",
+  "DocumentID": "doc_001",
+  "OCRContent": "JVBERi0xLjQKJaqrrK0KNCAwIG9iago8PC9MZW5ndGggNTE+PnN0cmVhbQpIZWxsbyBXb3JsZAplbmRzdHJlYW0KZW5kb2Jq",
+  "Metadata": {
+    "FileType": "PDF",
+    "Pages": 10
+  },
+  "CreatedAt": "2025-09-19T12:00:00Z",
+  "RecordID": "uuid-123"
+}
+
+3. Infraestrutura como Código
+🔹 CloudFormation (YAML)
+Resources:
+  CaseDocumentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: CaseDocuments
+      AttributeDefinitions:
+        - AttributeName: TenantIDCaseID
+          AttributeType: S
+        - AttributeName: DocumentID
+          AttributeType: S
+      KeySchema:
+        - AttributeName: TenantIDCaseID
+          KeyType: HASH
+        - AttributeName: DocumentID
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST

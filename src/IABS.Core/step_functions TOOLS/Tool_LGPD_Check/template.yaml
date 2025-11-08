@@ -1,0 +1,34 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_LGPD_Check Lambda para detectar PII via Amazon Comprehend
+
+Globals:
+  Function:
+    Timeout: 10
+    MemorySize: 256
+    Runtime: python3.12
+
+Resources:
+  ToolLGPDCheckFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Description: "Detecta entidades PII usando Amazon Comprehend"
+      Environment:
+        Variables:
+          AWS_REGION: us-east-1
+      Policies:
+        - ComprehendReadOnly
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            Path: /lgpd-check
+            Method: post
+
+Outputs:
+  ToolLGPDCheckApi:
+    Description: "Endpoint da API para Tool_LGPD_Check"
+    Value: "https://example.execute-api.us-east-1.amazonaws.com/Prod/lgpd-check"
+    

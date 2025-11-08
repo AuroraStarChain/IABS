@@ -1,0 +1,48 @@
+Passos para testar
+Build
+
+bash
+sam build
+Testar a fake isolada
+
+bash
+
+sam local invoke ToolRAGQueryFakeFunction --event tool_rag_query_fake/event.json
+Testar a validação no modo offline
+
+bash
+sam local invoke ToolValidationLexFunction --event tool_validation_lex/event.json
+Saída esperada da validação (offline):
+
+json
+{
+  "status": "validado",
+  "resultado": {
+    "conformidade": [
+      "O documento está bem estruturado e segue a norma processual.",
+      "Inclui fundamentação jurídica com base no Código Civil."
+    ],
+    "nao_conformidade": [
+      "Falta de indicação precisa das provas documentais.",
+      "Não apresenta jurisprudência recente como base."
+    ],
+    "recomendacoes": [
+      "Adicionar anexos comprobatórios.",
+      "Atualizar jurisprudência para decisões posteriores a 2020."
+    ]
+  }
+}
+{
+  "conformidade": [
+    "O documento está bem estruturado e segue a norma processual.",
+    "Inclui fundamentação jurídica com base no Código Civil."
+  ],
+  "nao_conformidade": [
+    "Falta de indicação precisa das provas documentais.",
+    "Não apresenta jurisprudência recente como base."
+  ],
+  "recomendacoes": [
+    "Adicionar anexos comprobatórios.",
+    "Atualizar jurisprudência para decisões posteriores a 2020."
+  ]
+}

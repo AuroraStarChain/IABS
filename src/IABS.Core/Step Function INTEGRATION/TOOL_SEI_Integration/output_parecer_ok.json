@@ -1,0 +1,17 @@
+{
+  "RequestId": "REQ-2025-08-16-000202",
+  "DocumentType": "Parecer",
+  "Status": "SUCCESS",
+  "ProtocoloSEI": "SEI-2025-000202",
+  "Mensagem": "Parecer integrado com sucesso no SEI.",
+  "Metadata": {
+    "DataEnvio": "2025-08-16T12:00:00Z",
+    "UsuarioResponsavel": "lambda-tool-sei",
+    "Tentativas": 1,
+    "HeadersUtilizados": {
+      "Content-Type": "application/json",
+      "X-SEI-Tipo-Documento": "Parecer",
+      "X-SEI-Prioridade": "Normal"
+    }
+  }
+}

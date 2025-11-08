@@ -1,0 +1,8 @@
+{
+  "operation": "create_vertex",
+  "label": "Pessoa",
+  "properties": {
+    "nome": "João Silva",
+    "cpf": "12345678900"
+  }
+}

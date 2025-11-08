@@ -1,0 +1,16 @@
+Variáveis que você precisa adaptar:
+Substituir "REGIAO" com a região AWS (ex: us-east-1)
+
+Substituir "CONTA_ID" com o ID da sua conta AWS
+
+Criar os Lambdas:
+
+iabs_ocr_extraction
+
+iabs_classificacao_documento
+
+iabs_ai_analysis_agent
+
+iabs_sagemaker_bertimbau_analysis
+
+iabs_claude_final_action

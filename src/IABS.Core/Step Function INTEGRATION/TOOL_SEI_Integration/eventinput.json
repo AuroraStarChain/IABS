@@ -1,0 +1,21 @@
+{
+  "RequestId": "a1b2c3d4-e5f6-7890-ab12-cd34ef56gh78",
+  "DocumentType": "PeticaoInicial",
+  "Body": {
+    "ProcessoId": "2025-0001234-56.2025.8.26.0100",
+    "ParteAtiva": "João da Silva",
+    "PartePassiva": "Estado de São Paulo",
+    "Advogado": "Maria Oliveira - OAB/SP 123456",
+    "Conteudo": "Texto integral da petição inicial...",
+    "Anexos": [
+      {
+        "NomeArquivo": "contrato.pdf",
+        "Base64": "JVBERi0xLjUKJcTl8uXrp..."
+      }
+    ]
+  },
+  "Metadata": {
+    "SourceSystem": "IABS",
+    "Timestamp": "2025-08-16T12:45:30Z"
+  }
+}

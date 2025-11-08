@@ -1,0 +1,8 @@
+Como testar no SAM
+bash
+
+# Valida documento e registra no grafo (modo offline)
+sam local invoke ToolValidationLexFunction --event Tool_Validation_Lex/event.json
+
+# Depois consultar no grafo
+sam local invoke ToolNeptuneQueryFunction --event Tool_NeptuneQuery/event_query.js

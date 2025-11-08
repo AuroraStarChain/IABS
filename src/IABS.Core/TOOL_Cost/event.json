@@ -1,0 +1,8 @@
+{
+  "tenant_id": "TJ-SP",
+  "scope": "Estadual",
+  "category": "HITL",
+  "hours": 15,
+  "hourly_rate": 120.5,
+  "extra_costs": 300.0
+}

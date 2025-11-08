@@ -1,0 +1,17 @@
+{
+  "RequestId": "123e4567-e89b-12d3-a456-426614174000",
+  "DocumentType": "Contrato",
+  "Status": "SUCCESS",
+  "ProtocoloSEI": "SEI-2025-00012345",
+  "Mensagem": "Documento integrado com sucesso no SEI.",
+  "Metadata": {
+    "DataEnvio": "2025-08-16T10:45:12Z",
+    "UsuarioResponsavel": "lambda-tool-sei",
+    "Tentativas": 1,
+    "HeadersUtilizados": {
+      "Content-Type": "application/json",
+      "X-SEI-Tipo-Documento": "Contrato",
+      "X-SEI-Prioridade": "Normal"
+    }
+  }
+}

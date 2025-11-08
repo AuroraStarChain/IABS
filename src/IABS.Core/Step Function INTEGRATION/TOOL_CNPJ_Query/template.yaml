@@ -1,0 +1,51 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_CNPJ_Query - Consulta CNPJ com cache DynamoDB
+
+Globals:
+  Function:
+    Timeout: 15
+    MemorySize: 256
+    Runtime: python3.12
+    Environment:
+      Variables:
+        CNPJ_CACHE_TABLE: CNPJQueryCache
+        CNPJ_API_URL: https://api.receitafederal.gov.br/cnpj
+        RECEITA_API_KEY: CHAVE_API_RECEITA
+
+Resources:
+  ToolCNPJQueryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: Tool_CNPJ_Query.lambda_handler
+      CodeUri: .
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CNPJQueryCache
+        - Statement:
+            Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+            Resource: "*"
+
+  CNPJQueryCache:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: CNPJQueryCache
+      AttributeDefinitions:
+        - AttributeName: cnpj
+          AttributeType: S
+      KeySchema:
+        - AttributeName: cnpj
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      BillingMode: PAY_PER_REQUEST
+
+Outputs:
+  ToolCNPJQueryFunction:
+    Description: Lambda ARN
+    Value: !GetAtt ToolCNPJQueryFunction.Arn

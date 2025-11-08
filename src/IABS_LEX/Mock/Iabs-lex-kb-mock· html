@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>IABS‑LEX — Sugeridor de Precedentes (Mock)</title>
+  <style>
+    /* Reuso do look-and-feel do IABS-HITL-mock (cores do Windows) */
+    :root{
+      --bg: ButtonFace;            
+      --panel: ButtonHighlight;    
+      --text: ButtonText;          
+      --accent: Highlight;         
+      --accent-text: HighlightText;
+      --muted: GrayText;
+      --border: ThreeDShadow;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--text)}
+    .app{max-width:1200px;margin:24px auto;padding:18px;border:1px solid var(--border);background:white;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,0.08)}
+    header{display:flex;align-items:center;gap:14px}
+    header h1{font-size:20px;margin:0}
+    .small{font-size:12px;color:var(--muted)}
+    .badge{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;background:var(--panel);border:1px solid var(--border)}
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:12px;margin-top:14px}
+    .card{background:var(--panel);padding:12px;border-radius:6px;border:1px solid var(--border)}
+    label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+    input,select{width:100%;padding:8px;border:1px solid var(--border);border-radius:4px;background:white;color:var(--text)}
+    button{padding:8px 12px;border-radius:4px;border:1px solid var(--border);background:ButtonFace;color:var(--text);cursor:pointer}
+    button.primary{background:var(--accent);color:var(--accent-text)}
+    .list{display:flex;flex-direction:column;gap:8px;max-height:520px;overflow:auto}
+    .row{background:#fff;border:1px solid var(--border);border-radius:6px;padding:10px;display:flex;gap:12px;align-items:flex-start}
+    .score{min-width:64px;text-align:center;border-right:1px dashed var(--border);padding-right:10px}
+    .score .v{font-weight:700;font-size:18px}
+    .score .t{font-size:10px;color:var(--muted)}
+    .row h3{margin:0;font-size:15px}
+    .row .meta{font-size:12px;color:var(--muted);margin-top:4px}
+    .row a{color:inherit;text-decoration:underline}
+    .summary{margin-top:6px;font-size:13px}
+    .right .section{background:#fff;border:1px solid var(--border);border-radius:6px;margin-bottom:10px}
+    .right .section h4{margin:0;padding:10px;border-bottom:1px solid var(--border);font-size:14px}
+    .right .section .content{padding:10px}
+    .doc{display:flex;justify-content:space-between;border-bottom:1px dashed var(--border);padding:6px 0}
+    .doc:last-child{border-bottom:none}
+    .status{font-size:12px}
+    .pill{padding:2px 6px;border-radius:999px;border:1px solid var(--border);background:var(--panel);font-size:11px}
+    footer{margin-top:12px}
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <img src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><rect rx='6' width='36' height='36' fill='%23007acc'/><text x='50%' y='58%' font-size='18' font-family='Segoe UI, Arial' fill='white' text-anchor='middle'>I</text></svg>" alt="logo"/>
+      <div>
+        <h1>IABS‑LEX — Sugestões de Precedentes (Bedrock KB) — Mock</h1>
+        <div class="small">Integração conceitual com HITLProcessor.py • consulta em Knowledge Base jurídica • valores fictícios</div>
+      </div>
+      <div style="margin-left:auto;text-align:right">
+        <div class="badge">Módulo: <strong>IABS‑LEX</strong></div>
+        <div class="small">Processo atual: <strong>CASE‑2025‑0912</strong> • Documento: <strong>DOC‑RECURSO‑042</strong></div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <!-- COLUNA ESQUERDA: FILTROS E RESULTADOS DE BUSCA -->
+      <aside class="card">
+        <label>Consulta (auto‑gerada pelo LLM a partir do caso atual)</label>
+        <textarea id="query" style="width:100%;height:80px;padding:8px;border:1px solid var(--border);border-radius:4px">matéria: tributário; tema: multa moratória; instância: 2ª; ente: município; tese: retroatividade benigna</textarea>
+        <div style="display:flex; gap:8px; margin-top:8px">
+          <div style="flex:1">
+            <label>Ordem</label>
+            <select id="order">
+              <option value="score">Score (acurácia)</option>
+              <option value="date">Data</option>
+              <option value="court">Tribunal</option>
+            </select>
+          </div>
+          <div style="width:130px">
+            <label>Score ≥</label>
+            <input id="minScore" value="0.70" />
+          </div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px">
+          <button class="primary" id="btnSearch">Buscar na KB</button>
+          <button id="btnReset">Limpar</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Resultados (Knowledge Base)</label>
+          <div class="list" id="results"></div>
+        </div>
+      </aside>
+
+      <!-- COLUNA DIREITA: DETALHES DO CASO SELECIONADO -->
+      <main class="right">
+        <div class="section">
+          <h4>Resumo sugerido (LLM)</h4>
+          <div class="content" id="suggested-summary">
+            Selecione um precedente à esquerda para ver o resumo sugerido e a proposição ao juiz.
+          </div>
+        </div>
+
+        <div class="section" id="case-details" style="display:none">
+          <h4>
+            Caso associado — <span id="case-title">(título)</span>
+            <span class="pill" id="case-score" style="margin-left:8px">score 0.00</span>
+          </h4>
+          <div class="content">
+            <div class="status small">Tribunal: <strong id="case-court"></strong> • Data: <strong id="case-date"></strong> • Classe: <strong id="case-class"></strong></div>
+            <div style="margin-top:8px">
+              <label>Link navegável</label>
+              <div><a id="case-link" href="#" target="_blank">abrir no repositório</a></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section" id="docs" style="display:none">
+          <h4>Documentos associados</h4>
+          <div class="content" id="doc-list"></div>
+        </div>
+
+        <div class="section" id="judge-resolution" style="display:none">
+          <h4>Resolução / Ementa do juiz</h4>
+          <div class="content" id="resolution-text"></div>
+        </div>
+
+        <div class="section">
+          <h4>Proposição ao juiz (HITL)</h4>
+          <div class="content">
+            <div class="small">O LLM gera uma minuta de sugestão com base no caso atual e nos precedentes selecionados. O juiz pode editar antes de confirmar.</div>
+            <textarea id="judge-proposal" style="width:100%;height:120px;padding:8px;border:1px solid var(--border);border-radius:4px">Com base no precedente X (score 0,91) e no entendimento consolidado sobre retroatividade benigna, sugere-se acolher parcialmente o recurso...</textarea>
+            <div style="display:flex;gap:8px;margin-top:8px">
+              <button class="primary" id="btnApply">Aplicar ao processo</button>
+              <button id="btnCopy">Copiar texto</button>
+            </div>
+          </div>
+        </div>
+
+      </main>
+    </div>
+
+    <footer class="small">Mock UI • IABS‑LEX • Bedrock Knowledge Base • Este protótipo usa dados fictícios e não consulta serviços reais.</footer>
+  </div>
+
+  <script>
+    // --- MOCK DATA (fictício) ---
+    const KB_RESULTS = [
+      {
+        id: 'KB-001',
+        title: 'Apelação Cível — Retroatividade Benigna em Multa Moratória',
+        score: 0.91,
+        court: 'TJSP',
+        date: '2024-11-03',
+        clazz: 'Apelação Cível',
+        link: '#/kb/001',
+        summary: 'Reconhecida a retroatividade benigna de norma municipal, reduzindo multa moratória aplicada em lançamento anterior.',
+        resolution: 'Recurso parcialmente provido. Multa reduzida para 10% com efeitos ex nunc.',
+        documents: [
+          { name: 'Ementa.pdf', size: '120 KB' },
+          { name: 'Voto_Vencedor.pdf', size: '1.2 MB' },
+          { name: 'Certidão_Julgamento.pdf', size: '80 KB' }
+        ]
+      },
+      {
+        id: 'KB-002',
+        title: 'Mandado de Segurança — Redução de Penalidade Tributária',
+        score: 0.84,
+        court: 'TJRJ',
+        date: '2023-05-18',
+        clazz: 'MS',
+        link: '#/kb/002',
+        summary: 'Aplicação de lei posterior mais benéfica para reduzir penalidade tributária em autos de infração.',
+        resolution: 'Segurança parcialmente concedida. Penalidade ajustada conforme lei superveniente.',
+        documents: [
+          { name: 'Acórdão.pdf', size: '980 KB' },
+          { name: 'Relatório.pdf', size: '400 KB' }
+        ]
+      },
+      {
+        id: 'KB-003',
+        title: 'Recurso Especial — Multa e Princípio da Proporcionalidade',
+        score: 0.78,
+        court: 'STJ',
+        date: '2022-09-22',
+        clazz: 'REsp',
+        link: '#/kb/003',
+        summary: 'Adoção do princípio da proporcionalidade para reconduzir multa moratória a patamar razoável.',
+        resolution: 'Provimento parcial. Fixada multa em 15% do valor do tributo.',
+        documents: [
+          { name: 'Decisao_Monocratica.pdf', size: '300 KB' }
+        ]
+      }
+    ];
+
+    // --- RENDER RESULTS ---
+    const resultsEl = document.getElementById('results');
+    function renderResults(list){
+      resultsEl.innerHTML = '';
+      list.forEach(item => {
+        const row = document.createElement('div');
+        row.className = 'row';
+        row.innerHTML = `
+          <div class="score"><div class="v">${(item.score*100).toFixed(0)}%</div><div class="t">acurácia</div></div>
+          <div style="flex:1">
+            <h3><a href="${item.link}" data-id="${item.id}" class="open-case">${item.title}</a></h3>
+            <div class="meta">${item.court} • ${item.date} • ${item.clazz}</div>
+            <div class="summary">${item.summary}</div>
+          </div>
+          <div>
+            <button class="primary open-case" data-id="${item.id}">Abrir</button>
+          </div>
+        `;
+        resultsEl.appendChild(row);
+      });
+    }
+
+    function filterAndOrder(){
+      const min = parseFloat(document.getElementById('minScore').value||'0');
+      const order = document.getElementById('order').value;
+      let arr = KB_RESULTS.filter(x=>x.score>=min);
+      if(order==='date') arr.sort((a,b)=> a.date < b.date ? 1 : -1);
+      else if(order==='court') arr.sort((a,b)=> a.court.localeCompare(b.court));
+      else arr.sort((a,b)=> b.score-a.score);
+      renderResults(arr);
+    }
+
+    // Inicial
+    filterAndOrder();
+
+    // Ações
+    document.getElementById('btnSearch').addEventListener('click', filterAndOrder);
+    document.getElementById('btnReset').addEventListener('click', ()=>{
+      document.getElementById('query').value='';
+      document.getElementById('minScore').value='0.70';
+      document.getElementById('order').value='score';
+      filterAndOrder();
+    });
+
+    // Delegação para abrir caso
+    resultsEl.addEventListener('click', (e)=>{
+      const t = e.target.closest('.open-case');
+      if(!t) return;
+      const id = t.dataset.id;
+      const item = KB_RESULTS.find(x=>x.id===id);
+      if(!item) return;
+      // Preenche painéis
+      document.getElementById('case-details').style.display='block';
+      document.getElementById('docs').style.display='block';
+      document.getElementById('judge-resolution').style.display='block';
+
+      document.getElementById('case-title').innerText = item.title;
+      document.getElementById('case-score').innerText = 'score ' + item.score.toFixed(2);
+      document.getElementById('case-court').innerText = item.court;
+      document.getElementById('case-date').innerText = item.date;
+      document.getElementById('case-class').innerText = item.clazz;
+      document.getElementById('case-link').href = item.link;
+
+      const dl = document.getElementById('doc-list');
+      dl.innerHTML='';
+      item.documents.forEach(d=>{
+        const r = document.createElement('div');
+        r.className='doc';
+        r.innerHTML = `<div>${d.name}</div><div class="small">${d.size}</div>`;
+        dl.appendChild(r);
+      });
+
+      document.getElementById('resolution-text').innerText = item.resolution;
+
+      // Sugestão de resumo para o juiz (mock do LLM com base no precedente)
+      document.getElementById('suggested-summary').innerHTML = `
+        <div><strong>Baseado em:</strong> ${item.title} (${item.court}, ${item.date})</div>
+        <div style="margin-top:6px">${item.summary}</div>
+        <div style="margin-top:6px" class="small">Grau de acurácia (comparação com caso atual): <strong>${(item.score*100).toFixed(0)}%</strong></div>
+      `;
+
+      // Ajusta rascunho de proposição
+      document.getElementById('judge-proposal').value = `Com base no precedente “${item.title}” (${item.court}, ${item.date}) e no entendimento de retroatividade benigna, sugere-se o provimento parcial do recurso, com redução proporcional da multa.`;
+
+      e.preventDefault();
+    });
+
+    // Botões de ação da proposição
+    document.getElementById('btnApply').addEventListener('click', ()=>{
+      alert('Proposição aplicada ao processo (mock). Isto chamaria o endpoint do HITLProcessor.py para registrar a sugestão e anexar minuta.');
+    });
+    document.getElementById('btnCopy').addEventListener('click', ()=>{
+      const txt = document.getElementById('judge-proposal').value; navigator.clipboard.writeText(txt);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "Records": [
+    {
+      "s3": {
+        "bucket": { "name": "iabs-documentos" },
+        "object": { "key": "entrada/relatorio_123.pdf" }
+      },
+      "gps": {
+    "latitude": -23.55052,
+    "longitude": -46.633308
+  }
+    }
+  ]
+}

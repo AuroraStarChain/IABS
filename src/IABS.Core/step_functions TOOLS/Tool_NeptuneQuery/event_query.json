@@ -1,0 +1,91 @@
+{
+  "operation": "query_vertices",
+  "label": "DocumentoJuridico",
+  "filters": {
+    "status": "aprovado"
+  }
+}
+{
+  "operation": "query_vertices",
+  "label": "Pessoa",
+  "filters": {
+    "idade": ">30"
+  }
+}
+{
+  "operation": "query_vertices",
+  "label": "Empresa",
+  "filters": {
+    "setor": "tecnologia"
+  }
+}
+{
+  "operation": "query_vertices",
+  "label": "Transacao",
+  "filters": {
+    "valor": ">1000"
+  }
+}
+{
+  "operation": "query_vertices",
+  "label": "Contrato",
+  "filters": {
+    "data_inicio": "<2023-01-01"
+  }
+}   
+{
+  "operation": "query_vertices",
+  "label": "Evento",
+  "filters": {
+    "localizacao": "sao_paulo"
+  }
+}
+{
+  "operation": "query_vertices",
+  "label": "Relacao",
+  "filters": {
+    "tipo": "parceria"
+  }
+}
+{
+  "operation": "query_vertices",
+  "label": "Produto",
+  "filters": {
+    "categoria": "eletronicos"
+  }
+}
+{
+  "operation": "query_vertices",
+  "label": "Servico",
+  "filters": {
+    "disponibilidade": true
+  }
+}   
+{
+  "operation": "query_vertices",
+  "label": "Localizacao",
+  "filters": {
+    "pais": "brasil"
+  }
+}
+{
+  "operation": "query_vertices",
+  "label": "Categoria",
+  "filters": {
+    "nome": "financeiro"
+  }
+}
+{
+  "operation": "query_vertices",
+  "label": "Historico",
+  "filters": {
+    "acao": "login"
+  }
+}
+{
+  "operation": "query_vertices",
+  "label": "Configuracao",
+  "filters": {
+    "tipo": "seguranca"
+  }
+}       

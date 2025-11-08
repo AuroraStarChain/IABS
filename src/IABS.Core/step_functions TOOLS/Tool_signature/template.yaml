@@ -1,0 +1,37 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_Signature - Assinatura digital Ricardian Token (CloudHSM + ICP-Brasil)
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.11
+    MemorySize: 512
+
+Resources:
+  ToolSignatureFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: tool_signature/
+      Handler: Tool_Signature.lambda_handler
+      Environment:
+        Variables:
+          CLOUDHSM_ENDPOINT: "cloudhsm-cluster-endpoint" # alterar para endpoint real
+          PKCS11_LIB: "/usr/lib/softhsm/libsofthsm2.so"   # lib do SoftHSM para teste local
+          SLOT_ID: "0"
+          PIN: "user:1234"  # exemplo
+          ICP_BRASIL_MODE: "true" # se "true", integra com ICP-Brasil
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - "cloudhsm:DescribeClusters"
+              - "cloudhsm:DescribeHsm"
+              - "cloudhsm:ListTags"
+            Resource: "*"
+
+Outputs:
+  ToolSignatureArn:
+    Value: !Ref ToolSignatureFunction
+    Description: "ARN da função Lambda ToolSignatureFunction"   

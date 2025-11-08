@@ -1,0 +1,11 @@
+abs_ocr_results
+{
+  "job_id": "abc-123",
+  "document_key": "entrada/relatorio_123.pdf",
+  "ocr_text": "...texto extraído...",
+  "gps": {
+    "latitude": -23.55052,
+    "longitude": -46.633308
+  },
+  "timestamp": "2025-08-01T13:30:00Z"
+}

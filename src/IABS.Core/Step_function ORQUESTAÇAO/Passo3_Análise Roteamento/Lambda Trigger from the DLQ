@@ -1,0 +1,48 @@
+Configure a Lambda Trigger from the DLQ
+Via AWS Console:
+Go to the SQS queue you created.
+
+Under "Lambda triggers", add your Lambda function.
+
+Set Batch Size to 1 (for individual retries).
+
+Via CloudFormation (opcional):
+yaml
+Resources:
+  DLQTrigger:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      EventSourceArn: !GetAtt DocumentoDLQ.Arn
+      FunctionName: !Ref DecideAndRouteLambda
+      BatchSize: 1
+      Enabled: true
+4. Update Lambda IAM Permissions
+Add these permissions to your Lambda's execution role:
+
+json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "sqs:SendMessage",
+        "sqs:ReceiveMessage",
+        "sqs:DeleteMessage"
+      ],
+      "Resource": "<SQS_QUEUE_ARN>"
+    }
+  ]
+}
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "lambda:InvokeFunction"
+      ],
+      "Resource": "<LAMBDA_FUNCTION_ARN>"
+    }
+  ]
+} 

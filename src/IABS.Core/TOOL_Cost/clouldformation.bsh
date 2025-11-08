@@ -1,0 +1,4 @@
+aws cloudformation deploy \
+  --template-file CostRecords.yaml \
+  --stack-name CostRecordsStack \
+  --capabilities CAPABILITY_IAM

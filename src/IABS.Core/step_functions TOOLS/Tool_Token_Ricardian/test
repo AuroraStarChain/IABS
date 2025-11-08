@@ -1,0 +1,59 @@
+sam build
+sam local invoke ToolTokenRicardianFunction --event tool_token_ricardian/event.json
+
+Evento de teste (exemplo)
+
+Use com sam local invoke ou aws lambda invoke:
+
+{
+  "IDTenant": "gov_sp",
+  "IDCase": "proc_2025_001",
+  "IDDocument": "doc_ric_001",
+  "document_text": "Cláusula 1. Em caso de atraso a contratada pagará multa de 10% sobre o valor do contrato..."
+}
+
+
+ou se o texto está no S3:
+
+{
+  "IDTenant": "gov_sp",
+  "IDCase": "proc_2025_001",
+  "IDDocument": "doc_ric_001",
+  "s3_uri": "s3://iabs-uploads/gov_sp/case_001/doc_ric_001.txt"
+}
+
+4) Comportamento esperado / Mock
+
+Fluxo ideal:
+
+Token canônico gerado → SHA256 calculado → assinatura com KMS → token salvo em S3 → DynamoDB atualizado → mock:false retornado.
+
+Se KMS não configurado ou assinatura falhar:
+
+Token é salvo com assinatura simulada (base64 do token_hash + "|MOCKSIG"), mock:true, mock_reason informado na resposta.
+
+Se falhar salvar em S3 ou DynamoDB:
+
+O erro é logado, auditado, e a função tenta prosseguir com o melhor esforço; mock:true se decisório crítico falhar.
+
+Se ocorrer erro crítico não tratado:
+
+Retorna token MOCK mínimo com mock:true e mock_reason com texto do erro.
+
+omportamento esperado / Mock
+
+Fluxo ideal:
+
+Token canônico gerado → SHA256 calculado → assinatura com KMS → token salvo em S3 → DynamoDB atualizado → mock:false retornado.
+
+Se KMS não configurado ou assinatura falhar:
+
+Token é salvo com assinatura simulada (base64 do token_hash + "|MOCKSIG"), mock:true, mock_reason informado na resposta.
+
+Se falhar salvar em S3 ou DynamoDB:
+
+O erro é logado, auditado, e a função tenta prosseguir com o melhor esforço; mock:true se decisório crítico falhar.
+
+Se ocorrer erro crítico não tratado:
+
+Retorna token MOCK mínimo com mock:true e mock_reason com texto do erro.

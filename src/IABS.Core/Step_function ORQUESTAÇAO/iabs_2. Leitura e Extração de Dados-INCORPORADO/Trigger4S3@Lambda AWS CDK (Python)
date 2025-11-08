@@ -1,0 +1,34 @@
+from aws_cdk import (
+    aws_lambda as _lambda,
+    aws_s3 as s3,
+    aws_s3_notifications as s3n,
+    aws_iam as iam,
+    core
+)
+
+class IabsTextractStack(core.Stack):
+    def __init__(self, scope: core.Construct, id: str, **kwargs):
+        super().__init__(scope, id, **kwargs)
+
+        bucket = s3.Bucket.from_bucket_name(self, "IabsDocs", "iabs-documentos")
+
+        lambda_fn = _lambda.Function(
+            self, "TextractReader",
+            runtime=_lambda.Runtime.PYTHON_3_12,
+            handler="lambda_function.lambda_handler",
+            code=_lambda.Code.from_asset("lambda"),
+            environment={
+                "BUCKET_NAME": bucket.bucket_name
+            }
+        )
+
+        # Permissões
+        bucket.grant_read(lambda_fn)
+        lambda_fn.add_to_role_policy(iam.PolicyStatement(
+            actions=["textract:StartDocumentTextDetection"],
+            resources=["*"]
+        ))
+
+        # Adiciona trigger de evento S3
+        notification = s3n.LambdaDestination(lambda_fn)
+        bucket.add_event_notification(s3.EventType.OBJECT_CREATED, notification, s3.NotificationKeyFilter(suffix=".pdf"))

@@ -1,0 +1,8 @@
+Para consultar vértices Pessoa:
+
+json
+
+{
+  "operation": "query",
+  "gremlin_query": "g.V().hasLabel('Pessoa').valueMap()"
+}

@@ -1,0 +1,69 @@
+Classe ReActAgent
+
+O ReActAgent é o orquestrador cognitivo:
+
+Recebe a entrada (documento digitalizado + metadados IDTenant, IDCase, IDDocument).
+
+Mantém um loop de raciocínio e ação: decide qual Tool acionar e quando devolver o resultado.
+
+Persiste logs no DynamoDB (tracing) para auditoria.
+
+Alterações necessárias
+
+Parâmetros obrigatórios
+O handler deve explicitamente receber os novos parâmetros:
+
+CaseID
+
+TenantID
+
+ProcessType
+
+metadata
+
+PROCESS_TYPE_RULES
+
+Hoje ele só espera tenant_id, process_type, sub_type. Precisamos padronizar a entrada.
+
+Integração com o TOOL_EscolherASLNegocio.py
+
+Em vez de só buscar a config direto no DynamoDB, o iabs_react_agent.py deve invocar o TOOL (via import ou Lambda Invoke) passando CaseID, TenantID, ProcessType, metadata e PROCESS_TYPE_RULES.
+
+Isso centraliza a lógica de resolução de ASL de negócio.
+
+Inclusão de workflow_arn, version e last_updated no retorno
+
+A resposta final não pode ser apenas o workflow_arn; precisa trazer também versionamento e o last_updated, conforme você descreveu.
+
+Execução do Step Function
+
+Uma vez encontrado o workflow, o agente deve invocar a execução do Step Function (ou retornar a info para que outra camada faça).
+
+O CaseID precisa ser propagado para rastreabilidade.
+
+Comentários claros linha a linha em português
+
+Para facilitar auditoria e manutenção no contexto SaaS multitenant.
+
+Principais melhorias aplicadas:
+
+Recebe os parâmetros novos (CaseID, TenantID, ProcessType, metadata, PROCESS_TYPE_RULES).
+
+Encaminha esses dados ao TOOL_EscolherASLNegocio para resolver o ASL de negócio.
+
+Retorna workflow_arn, version e last_updated.
+
+Garante execução do Step Function correspondente.
+
+Código totalmente comentado e pronto para auditoria em ambiente multitenant.
+ Principais melhorias aplicadas:
+
+Recebe os parâmetros novos (CaseID, TenantID, ProcessType, metadata, PROCESS_TYPE_RULES).
+
+Encaminha esses dados ao TOOL_EscolherASLNegocio para resolver o ASL de negócio.
+
+Retorna workflow_arn, version e last_updated.
+
+Garante execução do Step Function correspondente.
+
+Código totalmente comentado e pronto para auditoria em ambiente multitenant.

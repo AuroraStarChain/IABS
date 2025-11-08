@@ -1,0 +1,28 @@
+Resources:
+  IABSOrquestracaoStateMachine:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: IABS_Orquestracao
+      DefinitionString:
+        !Sub |
+          {
+            "Comment": "IABS Orquestração OCR + NLP",
+            "StartAt": "TextractOCR",
+            "States": {
+              "TextractOCR": {
+                "Type": "Task",
+                "Resource": "${TextractStarterLambda.Arn}",
+                "Next": "ComprehendNLP"
+              },
+              "ComprehendNLP": {
+                "Type": "Task",
+                "Resource": "${ComprehendLambda.Arn}",
+                "Next": "AIAnalysisAgent"
+              },
+              "AIAnalysisAgent": {
+                "Type": "Task",
+                "Resource": "${AIAnalysisLambda.Arn}",
+                "End": true
+              }
+            }
+          }

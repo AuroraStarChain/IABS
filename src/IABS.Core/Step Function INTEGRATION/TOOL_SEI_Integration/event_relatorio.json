@@ -1,0 +1,17 @@
+{
+  "RequestId": "REQ-2025-08-16-000203",
+  "DocumentType": "Relatorio",
+  "Body": {
+    "Titulo": "Relatório Financeiro Semestral",
+    "NumeroProcesso": "RF-2025-06",
+    "OrgaoResponsavel": "Secretaria de Finanças",
+    "DataReferencia": "2025-06-30",
+    "ConteudoResumo": "Resumo das receitas e despesas do semestre.",
+    "Anexos": [
+      {
+        "FileName": "balanco.pdf",
+        "S3Path": "s3://iabs-documents/input/REQ-2025-08-16-000203/balanco.pdf"
+      }
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+# Arquivo .gitignore para projeto Python IABS
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+venv/
+env/
+.venv/
+ENV/
+
+# IDE específico
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Arquivos de configuração sensíveis
+*.env
+*.secret
+config.py
+
+# Arquivos de instalação e distribuição
+build/
+dist/
+*.egg-info/
+*.egg
+*.manifest
+*.spec
+
+# Arquivos de teste e cobertura
+htmlcov/
+.tox/
+.coverage
+*.cover
+.hypothesis/
+.pytest_cache/
+
+# Outputs do Jupyter Notebook
+.ipynb_checkpoints
+
+# Logs e databases
+*.log
+*.sqlite3
+*.db
+
+# Arquivos temporários
+*.tmp
+*.bak
+*.swp
+*~
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

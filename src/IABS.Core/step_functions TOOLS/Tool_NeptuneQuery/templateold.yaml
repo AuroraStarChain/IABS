@@ -1,0 +1,513 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_NeptuneQuery Lambda para consulta e criação básica em Neptune com Gremlin
+
+Globals:
+  Function:
+    Timeout: 20
+    Runtime: python3.11
+    MemorySize: 512
+
+Resources:
+  ToolNeptuneQueryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          NEPTUNE_ENDPOINT: "wss://seu-endereco-neptune:8182/gremlin"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - neptune-db:*
+            Resource: "*"
+
+Outputs:
+  ToolNeptuneQueryFunction:
+    Description: ARN da Lambda Tool_NeptuneQuery
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn
+  ToolNeptuneQueryFunctionName:
+    Description: Nome da Lambda Tool_NeptuneQuery 
+
+    Value: !Ref ToolNeptuneQueryFunction  
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionName'
+  ToolNeptuneQueryFunctionEndpoint:
+    Description: Endpoint da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionEndpoint'   
+  ToolNeptuneQueryFunctionVersion:
+    Description: Versão da Lambda Tool_NeptuneQuery   
+    Value: !GetAtt ToolNeptuneQueryFunction.Version
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionVersion'      
+  ToolNeptuneQueryFunctionIamRole:
+    Description: Role IAM da Lambda Tool_NeptuneQuery   
+    Value: !GetAtt ToolNeptuneQueryFunctionRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionIamRole'    
+        AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Projeto IABS - Funções Lambda para validação e consulta a grafo jurídico no Neptune.
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.11
+    MemorySize: 512
+
+Resources:
+
+  ToolValidationLexFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ToolValidationLexFunction
+      Handler: app.lambda_handler
+      CodeUri: Tool_Validation_Lex/
+      Environment:
+        Variables:
+          OFFLINE_MODE: "true"
+          NEPTUNE_TOOL_LAMBDA: "ToolNeptuneQueryFunction"
+      Events:
+        ApiEvent:
+          Type: Api
+          Properties:
+            Path: /validate
+            Method: post
+
+  ToolNeptuneQueryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: ToolNeptuneQueryFunction
+      Handler: app.lambda_handler
+      CodeUri: Tool_NeptuneQuery/
+      Environment:
+        Variables:
+          OFFLINE_MODE: "true"
+
+Outputs:
+  ValidationLexFunction:
+    Description: Endpoint da função de validação
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/validate"
+
+  NeptuneQueryFunctionName:
+    Description: Nome da função de consulta ao Neptune
+    Value: !Ref ToolNeptuneQueryFunction
+  NeptuneQueryFunctionArn:
+    Description: ARN da função de consulta ao Neptune 
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn                           
+       
+  NeptuneQueryFunctionVersion:
+    Description: Versão da função de consulta ao Neptune 
+    Value: !GetAtt ToolNeptuneQueryFunction.Version        
+  NeptuneQueryFunctionIamRole:
+    Description: Role IAM da função de consulta ao Neptune 
+    Value: !GetAtt ToolNeptuneQueryFunctionRole.Arn     
+  ValidationLexFunctionVersion:
+    Description: Versão da função de validação  
+
+    Value: !GetAtt ToolValidationLexFunction.Version        
+  ValidationLexFunctionIamRole:    
+    Description: Role IAM da função de validação 
+    Value: !GetAtt ToolValidationLexFunctionRole.Arn      
+  ValidationLexFunctionName:
+    Description: Nome da função de validação  
+    Value: !Ref ToolValidationLexFunction
+  ValidationLexFunctionArn:
+    Description: ARN da função de validação   
+     
+    Value: !GetAtt ToolValidationLexFunction.Arn    
+  ValidationLexFunctionEndpoint:
+    Description: Endpoint da função de validação   
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/validate"   
+    Export:
+      Name: !Sub '${AWS::StackName}-ValidationLexFunctionEndpoint'  
+
+        AWSTemplateFormatVersion: '2010-09-09'  
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_NeptuneQuery Lambda para consulta e criação básica em Neptune com Gremlin
+Globals:
+  Function:
+    Timeout: 20
+    Runtime: python3.11
+    MemorySize: 512
+Resources:
+  ToolNeptuneQueryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          NEPTUNE_ENDPOINT: "wss://seu-endereco-neptune:8182/gremlin"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - neptune-db:*
+            Resource: "*" 
+
+Outputs:
+  ToolNeptuneQueryFunction:
+    Description: ARN da Lambda Tool_NeptuneQuery
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn    
+  ToolNeptuneQueryFunctionName:
+    Description: Nome da Lambda Tool_NeptuneQuery 
+    Value: !Ref ToolNeptuneQueryFunction  
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionName'   
+  ToolNeptuneQueryFunctionEndpoint:
+    Description: Endpoint da Lambda Tool_NeptuneQuery     
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionEndpoint'     
+  ToolNeptuneQueryFunctionVersion:
+    Description: Versão da Lambda Tool_NeptuneQuery   
+    Value: !GetAtt ToolNeptuneQueryFunction.Version
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionVersion'      
+  ToolNeptuneQueryFunctionIamRole:
+    Description: Role IAM da Lambda Tool_NeptuneQuery     
+
+          
+    Value: !GetAtt ToolNeptuneQueryFunctionRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionIamRole'    
+        AWSTemplateFormatVersion: '2010-09-09'  
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_NeptuneQuery Lambda para consulta e criação básica em Neptune com Gremlin   
+Globals:
+  Function:
+    Timeout: 20
+    Runtime: python3.11
+    MemorySize: 512 
+Resources:
+  ToolNeptuneQueryFunction:     
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          NEPTUNE_ENDPOINT: "wss://seu-endereco-neptune:8182/gremlin"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - neptune-db:*
+            Resource: "*" 
+Outputs:
+  ToolNeptuneQueryFunction:   
+    Description: ARN da Lambda Tool_NeptuneQuery
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn       
+  ToolNeptuneQueryFunctionName:
+    Description: Nome da Lambda Tool_NeptuneQuery
+    Value: !Ref ToolNeptuneQueryFunction  
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionName' 
+  ToolNeptuneQueryFunctionEndpoint:
+    Description: Endpoint da Lambda Tool_NeptuneQuery     
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionEndpoint' 
+  ToolNeptuneQueryFunctionVersion:
+    Description: Versão da Lambda Tool_NeptuneQuery 
+      
+    Value: !GetAtt ToolNeptuneQueryFunction.Version
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionVersion'  
+  ToolNeptuneQueryFunctionIamRole:
+    Description: Role IAM da Lambda Tool_NeptuneQuery   
+    Value: !GetAtt ToolNeptuneQueryFunctionRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionIamRole'      
+        AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_NeptuneQuery Lambda para consulta e criação básica em Neptune com Gremlin
+Globals:
+  Function:
+    Timeout: 20
+    Runtime: python3.11
+    MemorySize: 512   
+Resources:
+  ToolNeptuneQueryFunction: 
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          NEPTUNE_ENDPOINT: "wss://seu-endereco-neptune:8182/gremlin"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - neptune-db:*
+            Resource: "*"       
+Outputs:
+  ToolNeptuneQueryFunction: 
+    Description: ARN da Lambda Tool_NeptuneQuery
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn       
+  ToolNeptuneQueryFunctionName:
+    Description: Nome da Lambda Tool_NeptuneQuery
+    Value: !Ref ToolNeptuneQueryFunction
+
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionName'     
+  ToolNeptuneQueryFunctionEndpoint:
+    Description: Endpoint da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn
+    Export: 
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionEndpoint'    
+  ToolNeptuneQueryFunctionVersion:
+    Description: Versão da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunction.Version
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionVersion'    
+  ToolNeptuneQueryFunctionIamRole:
+    Description: Role IAM da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunctionRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionIamRole'    
+        AWSTemplateFormatVersion: '2010-09-09'  
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_NeptuneQuery Lambda para consulta e criação básica em Neptune com Gremlin   
+Globals:
+  Function:
+    Timeout: 20
+    Runtime: python3.11
+    MemorySize: 512 
+Resources:
+  ToolNeptuneQueryFunction: 
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          NEPTUNE_ENDPOINT: "wss://seu-endereco-neptune:8182/gremlin"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - neptune-db:*
+            Resource: "*"
+Outputs:
+  ToolNeptuneQueryFunction: 
+    Description: ARN da Lambda Tool_NeptuneQuery
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn   
+
+  ToolNeptuneQueryFunctionName:
+    Description: Nome da Lambda Tool_NeptuneQuery         
+    Value: !Ref ToolNeptuneQueryFunction  
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionName'   
+  ToolNeptuneQueryFunctionEndpoint:
+    Description: Endpoint da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionEndpoint'   
+  ToolNeptuneQueryFunctionVersion:
+    Description: Versão da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunction.Version
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionVersion'
+  ToolNeptuneQueryFunctionIamRole:
+    Description: Role IAM da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunctionRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionIamRole'    
+        AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_NeptuneQuery Lambda para consulta e criação básica em Neptune com Gremlin   
+Globals:
+  Function:
+    Timeout: 20
+    Runtime: python3.11
+    MemorySize: 512   
+Resources:    
+  ToolNeptuneQueryFunction: 
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          NEPTUNE_ENDPOINT: "wss://seu-endereco-neptune:8182/gremlin"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - neptune-db:*
+            Resource: "*" 
+Outputs:
+  ToolNeptuneQueryFunction: 
+    Description: ARN da Lambda Tool_NeptuneQuery
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn 
+  ToolNeptuneQueryFunctionName:
+    Description: Nome da Lambda Tool_NeptuneQuery 
+    Value: !Ref ToolNeptuneQueryFunction
+    Export: 
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionName'   
+  ToolNeptuneQueryFunctionEndpoint:
+    Description: Endpoint da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionEndpoint' 
+  ToolNeptuneQueryFunctionVersion:
+    Description: Versão da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunction.Version
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionVersion'      
+  ToolNeptuneQueryFunctionIamRole:
+    Description: Role IAM da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunctionRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionIamRole'    
+        AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_NeptuneQuery Lambda para consulta e criação básica em Neptune com Gremlin 
+Globals:
+  Function:
+    Timeout: 20
+    Runtime: python3.11
+    MemorySize: 512
+Resources:
+  ToolNeptuneQueryFunction:   
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          NEPTUNE_ENDPOINT: "wss://seu-endereco-neptune:8182/gremlin"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - neptune-db:*
+            Resource: "*"   
+
+Outputs:
+  ToolNeptuneQueryFunction:   
+
+    Description: ARN da Lambda Tool_NeptuneQuery
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn   
+  ToolNeptuneQueryFunctionName:
+    Description: Nome da Lambda Tool_NeptuneQuery 
+    Value: !Ref ToolNeptuneQueryFunction
+    Export: 
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionName' 
+  ToolNeptuneQueryFunctionEndpoint:
+    Description: Endpoint da Lambda Tool_NeptuneQuery     
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn
+    Export:   
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionEndpoint'
+  ToolNeptuneQueryFunctionVersion:  
+    Description: Versão da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunction.Version
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionVersion'              
+  ToolNeptuneQueryFunctionIamRole:
+    Description: Role IAM da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunctionRole.Arn
+    Export:         
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionIamRole'    
+        AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_NeptuneQuery Lambda para consulta e criação básica em Neptune com Gremlin   
+Globals:
+  Function:
+    Timeout: 20
+    Runtime: python3.11
+    MemorySize: 512 
+Resources:
+  ToolNeptuneQueryFunction: 
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          NEPTUNE_ENDPOINT: "wss://seu-endereco-neptune:8182/gremlin"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - neptune-db:*
+            Resource: "*" 
+Outputs:
+  ToolNeptuneQueryFunction: 
+    Description: ARN da Lambda Tool_NeptuneQuery
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn
+  ToolNeptuneQueryFunctionName:
+    Description: Nome da Lambda Tool_NeptuneQuery 
+    Value: !Ref ToolNeptuneQueryFunction
+    Export:
+
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionName'
+  ToolNeptuneQueryFunctionEndpoint:
+
+    Description: Endpoint da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionEndpoint' 
+  ToolNeptuneQueryFunctionVersion:
+    Description: Versão da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunction.Version
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionVersion'
+  ToolNeptuneQueryFunctionIamRole:
+    Description: Role IAM da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunctionRole.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionIamRole'    
+        AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Tool_NeptuneQuery Lambda para consulta e criação básica em Neptune com Gremlin 
+Globals:
+  Function:
+    Timeout: 20
+    Runtime: python3.11
+    MemorySize: 512
+Resources:
+  ToolNeptuneQueryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.lambda_handler
+      CodeUri: .
+      Environment:
+        Variables:
+          NEPTUNE_ENDPOINT: "wss://seu-endereco-neptune:8182/gremlin"
+      Policies:
+        - AWSLambdaBasicExecutionRole
+        - Statement:
+            Effect: Allow
+            Action:
+              - neptune-db:*
+            Resource: "*"     
+Outputs:
+  ToolNeptuneQueryFunction:
+    Description: ARN da Lambda Tool_NeptuneQuery
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn   
+  ToolNeptuneQueryFunctionName:
+    Description: Nome da Lambda Tool_NeptuneQuery 
+    Value: !Ref ToolNeptuneQueryFunction
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionName'   
+  ToolNeptuneQueryFunctionEndpoint:
+    Description: Endpoint da Lambda Tool_NeptuneQuery 
+    Value: !GetAtt ToolNeptuneQueryFunction.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ToolNeptuneQueryFunctionEndpoint'   

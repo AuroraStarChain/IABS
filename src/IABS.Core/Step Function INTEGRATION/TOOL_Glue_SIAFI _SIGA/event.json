@@ -1,0 +1,9 @@
+{
+  "request_id": "123456789",
+  "sistema": "SIAFI",
+  "dados": {
+    "unidade": "1234",
+    "valor": 1500.50,
+    "descricao": "Pagamento teste"
+  }
+}

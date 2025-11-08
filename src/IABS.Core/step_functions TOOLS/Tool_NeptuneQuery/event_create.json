@@ -1,0 +1,36 @@
+{
+  "operation": "create_vertex",
+  "label": "DocumentoJuridico",
+  "properties": {
+    "tipo": "peticao",
+    "status": "aprovado",
+    "motivo": "Petição aceita com base no Art. 5º CF",
+    "hash": "abc123",
+    "autor": "Fulano de Tal",
+    "data": "2025-08-12"
+  }
+}
+{
+  "operation": "create_edge",
+  "label": "referencia",
+  "from": {
+    "label": "DocumentoJuridico",
+    "id": "12345"
+  },
+  "to": {
+    "label": "Pessoa",
+    "id": "67890"
+  },
+  "properties": {
+    "tipo_referencia": "autor",
+    "data_referencia": "2025-08-12"
+  }
+}
+{
+  "operation": "query",
+  "gremlin_query": "g.V().hasLabel('DocumentoJuridico').valueMap()"
+}
+{
+  "operation": "query",
+  "gremlin_query": "g.V().hasLabel('Pessoa').outE('referencia').inV().valueMap()"
+}

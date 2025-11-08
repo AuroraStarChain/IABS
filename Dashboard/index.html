@@ -1,0 +1,37 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>IABS Dashboard Simulado</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<nav>
+<a class="active" data-tab="dashboard">Dashboard</a>
+<a data-tab="juridico">Jurídico</a>
+<a data-tab="fiscal">Fiscal</a>
+<a data-tab="administrativo">Administrativo</a>
+<a data-tab="compliance">Compliance</a>
+</nav>
+
+<div class="main">
+<h1>Dashboard Geral</h1>
+<div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-bar">0%</div></div>
+<ul class="module-list" id="module-list">
+<li class="module-item" data-module="juridico">Jurídico <span class="checkmark">✔</span></li>
+<li class="module-item" data-module="fiscal">Fiscal <span class="checkmark">✔</span></li>
+<li class="module-item" data-module="administrativo">Administrativo <span class="checkmark">✔</span></li>
+<li class="module-item" data-module="compliance">Compliance <span class="checkmark">✔</span></li>
+</ul>
+<canvas id="chart1"></canvas>
+<canvas id="chart2"></canvas>
+<canvas id="chart-juridico"></canvas>
+<canvas id="chart-fiscal"></canvas>
+<canvas id="chart-admin"></canvas>
+<canvas id="chart-compliance"></canvas>
+</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

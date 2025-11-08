@@ -1,0 +1,24 @@
+pacote .zip completo contendo:
+
+Código do Lambda (app.py, event.json)
+
+template.yaml configurado com layer e IAM
+
+Makefile para build e deploy via SAM
+
+Estrutura de testes com pytest
+
+Ambiente offline (env_offline.json)
+
+Script para empacotar o layer (pyqldb-layer.zip)
+
+Assim você só precisaria:
+
+bash
+
+unzip track_qldb_sam.zip
+cd track_qldb_sam
+make build-layer
+sam build
+sam local invoke CreateDBTrackQLDBFunction --env-vars env_offline.json -e create_db_track_qldb/event.json
+sam deploy --guided

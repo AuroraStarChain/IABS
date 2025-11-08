@@ -1,0 +1,14 @@
+# Build
+sam build
+
+# Invocar localmente
+sam local invoke ToolValidationLexFunction --event event.json
+
+Teste local integrado offline com SAM
+
+OFFLINE_MODE=true sam local invoke ToolValidationLexFunction --event tool_validation_lex/event.json
+Com isso:
+
+OFFLINE_MODE=true → Usa resposta simulada (rápido, sem custo).
+
+OFFLINE_MODE=false (ou não definido) → Chama o Claude/Titan via Bedrock.

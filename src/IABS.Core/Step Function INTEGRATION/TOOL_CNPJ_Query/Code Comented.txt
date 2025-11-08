@@ -1,0 +1,135 @@
+Tool_CNPJ_Query.py que criamos anteriormente para o projeto IABS:
+
+import os
+import json
+import boto3
+import requests
+from botocore.exceptions import ClientError
+
+
+Importações:
+
+os → usado para acessar variáveis de ambiente, como chaves da API.
+
+json → para manipular dados no formato JSON.
+
+boto3 → SDK AWS para Python, usado aqui para acessar o AWS Secrets Manager.
+
+requests → biblioteca HTTP para fazer chamadas à API externa (consulta CNPJ).
+
+ClientError → exceção específica do boto3 para tratar erros de serviços AWS.
+
+def get_secret(secret_name):
+    """
+    Recupera segredo armazenado no AWS Secrets Manager.
+    """
+
+
+Função get_secret → responsável por buscar no AWS Secrets Manager a chave da API que será usada para consultar o CNPJ.
+
+    region_name = "us-east-1"
+
+
+Define a região AWS onde o segredo está armazenado.
+
+    session = boto3.session.Session()
+    client = session.client(service_name='secretsmanager', region_name=region_name)
+
+
+Cria uma sessão boto3 e um cliente para o serviço Secrets Manager.
+
+    try:
+        response = client.get_secret_value(SecretId=secret_name)
+    except ClientError as e:
+        raise e
+
+
+Tenta obter o valor do segredo.
+
+Se houver erro (por exemplo, segredo não encontrado ou permissão negada), a exceção é repassada para cima.
+
+    return json.loads(response['SecretString'])
+
+
+Converte o valor do segredo retornado (string JSON) para um dicionário Python.
+
+def query_cnpj(cnpj, api_key):
+    """
+    Consulta CNPJ usando a API externa.
+    """
+
+
+Função query_cnpj → recebe o número do CNPJ e a chave da API, faz a consulta e retorna os dados.
+
+    url = f"https://api.cnpja.com.br/companies/{cnpj}"
+
+
+Monta a URL da requisição usando o CNPJ informado.
+
+    headers = {
+        "Authorization": f"Bearer {api_key}"
+    }
+
+
+Define os headers HTTP, incluindo o token de autenticação no formato Bearer.
+
+    response = requests.get(url, headers=headers)
+
+
+Faz uma requisição GET para a API com a URL e o cabeçalho configurados.
+
+    if response.status_code == 200:
+        return response.json()
+    else:
+        return {"error": f"Erro {response.status_code}: {response.text}"}
+
+
+Se a resposta for 200 OK, retorna o JSON da API.
+
+Caso contrário, retorna um dicionário com o erro.
+
+def lambda_handler(event, context):
+    """
+    Função principal Lambda.
+    Recebe CNPJ no 'event', busca API key no Secrets Manager e retorna dados.
+    """
+
+
+Função lambda_handler → ponto de entrada quando executada como AWS Lambda.
+
+    secret_name = os.environ.get("CNPJ_SECRET_NAME")
+
+
+Recupera da variável de ambiente o nome do segredo que contém a chave da API.
+
+    secret = get_secret(secret_name)
+    api_key = secret.get("API_KEY")
+
+
+Chama get_secret para buscar o segredo no AWS Secrets Manager.
+
+Extrai do segredo a chave API_KEY.
+
+    cnpj = event.get("cnpj")
+
+
+Obtém o CNPJ enviado no evento de entrada.
+
+    if not cnpj:
+        return {"error": "CNPJ não informado."}
+
+
+Caso o CNPJ não tenha sido informado, retorna um erro.
+
+    result = query_cnpj(cnpj, api_key)
+
+
+Executa a consulta usando a função query_cnpj.
+
+    return {
+        "statusCode": 200,
+        "body": json.dumps(result, ensure_ascii=False)
+    }
+
+
+Retorna um dicionário no formato esperado pela AWS Lambda, contendo o status HTTP e os dados convertidos para JSON.

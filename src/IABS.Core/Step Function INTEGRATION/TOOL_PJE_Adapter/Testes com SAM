@@ -1,0 +1,12 @@
+# 1. Build
+sam build
+
+# 2. Teste local
+sam local invoke ToolPJEAdapter -e event.json
+
+# 3. Teste com Step Function local (opcional, usando stepfunctions-local)
+java -jar StepFunctionsLocal.jar
+
+# 4. Deploy produção
+sam package --s3-bucket SEU_BUCKET --output-template-file packaged.yaml
+sam deploy --template-file packaged.yaml --stack-name ToolPJEAdapterStack --capabilities CAPABILITY_IAM

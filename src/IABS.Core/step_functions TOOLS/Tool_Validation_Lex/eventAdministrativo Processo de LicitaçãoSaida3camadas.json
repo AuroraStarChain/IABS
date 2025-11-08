@@ -1,0 +1,65 @@
+{
+  "status": "SUCCESS",
+  "CaseID": "proc_2025_045",
+  "TenantID": "Prefeitura-SP",
+  "UserID": "usr_321",
+  "ProcessType": "Administrativo",
+  "SubType": "Processo Licitatório",
+  "PROCESS_TYPE_RULES": "Validação jurídica contextual via 3 camadas",
+  "DocumentID": "doc_lic_789",
+  "S3Key": null,
+  "Metadata": {
+    "origem": "PortalTransparencia",
+    "lingua": "pt-BR"
+  },
+  "WorkflowARN": "arn:aws:states:us-east-1:123456789012:execution:IABS:proc_2025_045",
+  "ConfigSource": "Global",
+  "Version": "1.0",
+  "CorrelationID": "a3fce91c-2c78-4e2a-a35c-5cbbd10d2024",
+  "Timestamp": "2025-09-30T16:10:44Z",
+  "AgentTrace": "Pipeline executado: Comprehend + BERTimbau + Bedrock para Administrativo/Processo Licitatório",
+  "Comprehend_Achados": {
+    "entities": [
+      {"Text": "Alfa Ltda.", "Type": "ORGANIZATION", "Score": 0.98},
+      {"Text": "45/2024", "Type": "QUANTITY", "Score": 0.96},
+      {"Text": "Lei 8.666/93", "Type": "LAW", "Score": 0.94}
+    ],
+    "pii": [],
+    "classification": [
+      {"Name": "Administrativo", "Score": 0.95}
+    ]
+  },
+  "BERTimbau_Achados": {
+    "conformidade": [
+      "Menção clara ao processo licitatório.",
+      "Referência à Lei 8.666/93."
+    ],
+    "nao_conformidade": [
+      "Ausência de comprovação de habilitação técnica e fiscal."
+    ],
+    "entidades": ["empresa licitante", "lei aplicável"]
+  },
+  "ReferenciasLegais": {
+    "status": "mock",
+    "refs": [
+      "Lei 8.666/93",
+      "Jurisprudência TCU – Acórdão 1923/2020",
+      "Art. 37, CF/88"
+    ]
+  },
+  "Resultado": {
+    "conformidade": [
+      "Processo faz referência correta à Lei 8.666/93.",
+      "Indicação clara da empresa proponente."
+    ],
+    "nao_conformidade": [
+      "Falta anexação de certidões fiscais obrigatórias.",
+      "Ausência de documentos de habilitação técnica."
+    ],
+    "recomendacoes": [
+      "Anexar certidões negativas de débito.",
+      "Referenciar decisões recentes do TCU para maior robustez jurídica."
+    ],
+    "explicacao": "O processo está em conformidade formal, mas sem os documentos obrigatórios de habilitação, o que pode comprometer sua validade perante órgãos de controle."
+  }
+}

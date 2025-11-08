@@ -1,0 +1,7 @@
+Adicione a variável:
+
+
+Environment:
+  Variables:
+    OFFLINE_MODE: "true"
+    NEPTUNE_ENDPOINT: "wss://mock"  # Não usada no modo offline

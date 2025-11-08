@@ -1,0 +1,486 @@
+# tool_ocr_batch.py
+# Production-ready TOOL_OCR for batch legacy processing (IABS_OCR)
+# - Designed to run as AWS Lambda (or Lambda container)
+# - Minimal external dependencies (only boto3)
+# - Uses Textract async for PDFs, detect_document_text for images
+# - Persists metadata in DynamoDB, text output to S3
+# - Marks Mock flag in DDB when fallback/failure occurs (UI must show warning)
+# - Suitable to be invoked by Step Functions Map state, SQS worker, or direct Lambda invoke
+#
+# Important: adjust IAM policies to follow least privilege principle. See comments at bottom.
+#
+# Line-by-line comments provided across the file to explain each step.
+
+from __future__ import annotations
+
+import os
+import json
+import uuid
+import logging
+import time
+from typing import Dict, Any, List, Optional, Tuple
+
+import boto3
+from botocore.config import Config
+from botocore.exceptions import ClientError
+
+# ---------------------------
+# Logging / Observability
+# ---------------------------
+# Create a module logger; Lambda will pick logs automatically into CloudWatch
+logger = logging.getLogger("tool_ocr_batch")
+logger.setLevel(logging.INFO)
+
+# ---------------------------
+# Environment variables (configure in Lambda/SAM/CDK)
+# ---------------------------
+# DDB table to store metadata (primary key: IDDocumento)
+DDB_TABLE = os.environ.get("DDB_TABLE", "IABS_OCR_Metadata")
+# S3 bucket for extracted text artifacts
+TEXT_BUCKET = os.environ.get("TEXT_BUCKET", "iabs-ocr-extracted")
+# Optional GSI name for Textract job ID -> DocId lookup
+DDB_TEXTRACTJOBID_INDEX = os.environ.get("DDB_TEXTRACTJOBID_INDEX", "")
+# AWS region (if not provided, boto3 will use default config)
+AWS_REGION = os.environ.get("AWS_REGION", "sa-east-1")
+# Optional flag to enable saving Blocks (only if you need full raw blocks)
+SAVE_BLOCKS = os.environ.get("SAVE_BLOCKS", "false").lower() == "true"
+# Optional maximum size of text preview to persist inline (avoid very large DDB items)
+INLINE_PREVIEW_MAX = int(os.environ.get("INLINE_PREVIEW_MAX", "10240"))  # bytes
+
+# ---------------------------
+# AWS Clients with retry config
+# ---------------------------
+# Use a Config with standard retries to handle transient errors gracefully.
+_botocore_cfg = Config(retries={"max_attempts": 6, "mode": "standard"})
+
+_textract_client = boto3.client("textract", region_name=AWS_REGION, config=_botocore_cfg)
+_s3_client = boto3.client("s3", region_name=AWS_REGION, config=_botocore_cfg)
+_dynamodb_res = boto3.resource("dynamodb", region_name=AWS_REGION, config=_botocore_cfg)
+_table = _dynamodb_res.Table(DDB_TABLE)
+
+# ---------------------------
+# Helper utilities for Textract Blocks parsing
+# ---------------------------
+def _lines_from_blocks(blocks: List[Dict[str, Any]]) -> List[str]:
+    """Return all LINE block texts as a list (preserves order in the response)."""
+    return [b.get("Text", "") for b in blocks if b.get("BlockType") == "LINE"]
+
+def _words_from_blocks(blocks: List[Dict[str, Any]]) -> List[str]:
+    """Return all WORD block texts as a list."""
+    return [b.get("Text", "") for b in blocks if b.get("BlockType") == "WORD"]
+
+def _tables_from_blocks(blocks: List[Dict[str, Any]]) -> List[List[List[str]]]:
+    """Reconstruct simple tables from blocks using relationships (safe for typical Textract output)."""
+    tables: List[List[List[str]]] = []
+    id_map = {b.get("Id"): b for b in blocks if "Id" in b}
+    for blk in blocks:
+        if blk.get("BlockType") == "TABLE":
+            cells = [b for b in blocks if b.get("BlockType") == "CELL" and b.get("ParentId") == blk.get("Id")]
+            if not cells:
+                tables.append([])
+                continue
+            max_row = max(c.get("RowIndex", 1) for c in cells)
+            max_col = max(c.get("ColumnIndex", 1) for c in cells)
+            grid = [["" for _ in range(max_col)] for _ in range(max_row)]
+            for cell in cells:
+                words: List[str] = []
+                for rel in cell.get("Relationships", []) or []:
+                    if rel.get("Type") == "CHILD":
+                        for cid in rel.get("Ids", []) or []:
+                            child = id_map.get(cid)
+                            if not child:
+                                continue
+                            if child.get("BlockType") == "WORD":
+                                words.append(child.get("Text", ""))
+                            elif child.get("BlockType") == "SELECTION_ELEMENT" and child.get("SelectionStatus") == "SELECTED":
+                                words.append("[X]")
+                r = cell.get("RowIndex", 1) - 1
+                c = cell.get("ColumnIndex", 1) - 1
+                if 0 <= r < max_row and 0 <= c < max_col:
+                    grid[r][c] = " ".join(words).strip()
+            tables.append(grid)
+    return tables
+
+def _forms_from_blocks(blocks: List[Dict[str, Any]]) -> Dict[str, str]:
+    """Extract KEY->VALUE pairs from KEY_VALUE_SET blocks."""
+    pairs: Dict[str, str] = {}
+    id_map = {b.get("Id"): b for b in blocks if "Id" in b}
+    key_map: Dict[str, Dict[str, Any]] = {}
+    value_map: Dict[str, Dict[str, Any]] = {}
+    for b in blocks:
+        if b.get("BlockType") == "KEY_VALUE_SET":
+            types = set(b.get("EntityTypes", []))
+            if "KEY" in types:
+                key_map[b["Id"]] = b
+            elif "VALUE" in types:
+                value_map[b["Id"]] = b
+    for kid, kblk in key_map.items():
+        vblk = None
+        for rel in kblk.get("Relationships", []) or []:
+            if rel.get("Type") == "VALUE" and rel.get("Ids"):
+                vblk = id_map.get(rel["Ids"][0])
+                break
+        if not vblk:
+            continue
+        ktext = _concat_words_from_block(kblk, id_map)
+        vtext = _concat_words_from_block(vblk, id_map)
+        if ktext:
+            pairs[ktext] = vtext
+    return pairs
+
+def _concat_words_from_block(block: Dict[str, Any], id_map: Dict[str, Dict[str, Any]]) -> str:
+    """Concatenate child WORD texts for a block."""
+    words: List[str] = []
+    for rel in block.get("Relationships", []) or []:
+        if rel.get("Type") == "CHILD":
+            for cid in rel.get("Ids", []) or []:
+                child = id_map.get(cid)
+                if child and child.get("BlockType") == "WORD":
+                    words.append(child.get("Text", ""))
+    return " ".join(words).strip()
+
+# ---------------------------
+# Core class for TOOL_OCR
+# ---------------------------
+class ToolOCRBatch:
+    """Main TOOL_OCR class for batch processing legacy documents."""
+
+    def __init__(self):
+        # Clients are module-level singletons; just reference them for clarity
+        self.textract = _textract_client
+        self.s3 = _s3_client
+        self.ddb_table = _table
+        self.text_bucket = TEXT_BUCKET
+        self.jobid_index = DDB_TEXTRACTJOBID_INDEX
+
+    # -------------------------
+    # Public API: start processing for a single document (called by Step Functions Map)
+    # -------------------------
+    def start_processing(self, s3_uri: str, meta: Optional[Dict[str, str]] = None, features: Optional[List[str]] = None) -> Dict[str, Any]:
+        """
+        Start processing a single document.
+        - s3_uri: s3://bucket/key
+        - meta: optional metadata (IDTenant, IDCASE)
+        - features: list e.g. ['TABLES','FORMS'] to use start_document_analysis
+        Returns dict with docId, status, possibly jobId (for PDFs).
+        """
+        meta = meta or {}
+        bucket, key = self._parse_s3_uri(s3_uri)
+
+        # derive tenant/case from path if not provided (convention: tenant/{IDTenant}/case/{IDCASE}/...)
+        parts = key.split("/")
+        tenant = meta.get("IDTenant") or (parts[1] if len(parts) > 1 else "unknown")
+        caseid = meta.get("IDCASE") or (parts[3] if len(parts) > 3 else "legacy_batch")
+
+        # create deterministic doc id or uuid (here using uuid for uniqueness)
+        doc_id = str(uuid.uuid4())
+
+        # idempotency: insert only if not exists (simple conditional put)
+        try:
+            self._put_doc_initial(doc_id, tenant, caseid, s3_uri, features or [])
+        except ClientError as e:
+            # if conditional check fails, we treat as idempotent call (someone already created)
+            logger.warning("DynamoDB put_item conditional failed (may be duplicate): %s", e)
+            # continue anyway
+
+        # choose path by extension
+        ext = key.lower()
+        try:
+            if ext.endswith((".png", ".jpg", ".jpeg", ".tif", ".tiff")):
+                # synchronous detect_document_text for images (fast)
+                logger.info("Calling detect_document_text for image: %s", s3_uri)
+                resp = self.textract.detect_document_text(Document={"S3Object": {"Bucket": bucket, "Name": key}})
+                blocks = resp.get("Blocks", [])
+                lines = _lines_from_blocks(blocks)
+                text = "\n".join(lines)
+
+                # persist text to S3
+                out_key = f"extracted/{tenant}/{caseid}/{doc_id}.txt"
+                self.s3.put_object(Bucket=self.text_bucket, Key=out_key, Body=text.encode("utf-8"))
+
+                # update DDB with extracted text pointer and simple metrics
+                self._update_doc(doc_id, {
+                    "Status": "TEXT_EXTRACTED",
+                    "ExtractedTextS3": f"s3://{self.text_bucket}/{out_key}",
+                    "LineCount": len(lines),
+                    "WordCount": len(_words_from_blocks(blocks))
+                })
+                return {"docId": doc_id, "status": "TEXT_EXTRACTED", "type": "image"}
+            else:
+                # PDF or other multipage -> start async Textract job (no polling here)
+                use_analysis = bool(features and any(f in ("TABLES", "FORMS") for f in features))
+                if use_analysis:
+                    logger.info("Starting start_document_analysis for PDF: %s", s3_uri)
+                    r = self.textract.start_document_analysis(
+                        DocumentLocation={"S3Object": {"Bucket": bucket, "Name": key}},
+                        FeatureTypes=features
+                    )
+                else:
+                    logger.info("Starting start_document_text_detection for PDF: %s", s3_uri)
+                    r = self.textract.start_document_text_detection(DocumentLocation={"S3Object": {"Bucket": bucket, "Name": key}})
+                job_id = r.get("JobId")
+                # save JobId in DDB for later correlation (callback)
+                self._update_doc(doc_id, {"Status": "TEXTRACT_STARTED", "TextractJobId": job_id, "Features": features or []})
+                return {"docId": doc_id, "status": "TEXTRACT_STARTED", "jobId": job_id}
+        except ClientError as e:
+            # AWS service error (Textract might be quota-limited, etc.)
+            logger.exception("Textract API failed to start or detect: %s", e)
+            self._mark_doc_mock(doc_id, "textract_api_failed", str(e))
+            return {"docId": doc_id, "status": "ERROR", "mock": True, "reason": "textract_api_failed"}
+        except Exception as e:
+            logger.exception("Unhandled exception in start_processing: %s", e)
+            self._mark_doc_mock(doc_id, "start_processing_failed", str(e))
+            return {"docId": doc_id, "status": "ERROR", "mock": True, "reason": "start_processing_failed"}
+
+    # -------------------------
+    # Public API: handle Textract SNS callback (or Step Functions continuation)
+    # -------------------------
+    def process_completed_job(self, sns_event: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        Process SNS event from Textract job completion.
+        Expected event structure follows AWS Textract SNS notification standard:
+        event['Records'][0]['Sns']['Message'] -> JSON with JobId, Status, etc.
+        """
+        try:
+            # read SNS message
+            record = sns_event.get("Records", [])[0]
+            sns_message = record.get("Sns", {}).get("Message", "{}")
+            msg = json.loads(sns_message)
+            job_id = msg.get("JobId")
+            status = msg.get("Status")
+            logger.info("Received Textract SNS for JobId=%s Status=%s", job_id, status)
+            if status != "SUCCEEDED":
+                # mark mock for doc associated with this job
+                logger.error("Textract job did not succeed: %s", msg)
+                self._mark_doc_mock_by_job(job_id, "textract_job_failed", json.dumps(msg))
+                return {"status": "FAILED", "jobId": job_id}
+
+            # find doc id by job id (prefer GSI)
+            doc = self._find_doc_by_jobid(job_id)
+            if not doc:
+                logger.error("No document found for Textract JobId=%s", job_id)
+                return {"status": "NOT_FOUND", "jobId": job_id}
+
+            doc_id = doc["IDDocumento"]
+            tenant = doc.get("IDTenant") or "unknown"
+            caseid = doc.get("IDCASE") or "legacy_batch"
+            features = doc.get("Features") or []
+            use_analysis = bool(features and any(f in ("TABLES", "FORMS") for f in features))
+
+            # paginate results (GetDocumentAnalysis or GetDocumentTextDetection)
+            all_blocks: List[Dict[str, Any]] = []
+            next_token: Optional[str] = None
+            try:
+                while True:
+                    if use_analysis:
+                        resp = self.textract.get_document_analysis(JobId=job_id, NextToken=next_token) if next_token else self.textract.get_document_analysis(JobId=job_id)
+                    else:
+                        resp = self.textract.get_document_text_detection(JobId=job_id, NextToken=next_token) if next_token else self.textract.get_document_text_detection(JobId=job_id)
+                    blocks = resp.get("Blocks", [])
+                    all_blocks.extend(blocks)
+                    next_token = resp.get("NextToken")
+                    if not next_token:
+                        break
+            except ClientError as e:
+                logger.exception("Failed to retrieve textract paginated results for job %s: %s", job_id, e)
+                self._mark_doc_mock(doc_id, "textract_get_failed", str(e))
+                return {"status": "ERROR", "docId": doc_id, "mock": True, "reason": "textract_get_failed"}
+
+            # construct results
+            lines = _lines_from_blocks(all_blocks)
+            words = _words_from_blocks(all_blocks)
+            text = "\n".join(lines)
+            tables = _tables_from_blocks(all_blocks) if use_analysis and "TABLES" in features else []
+            forms = _forms_from_blocks(all_blocks) if use_analysis and "FORMS" in features else {}
+
+            # persist extracted text to S3 (auditable)
+            out_key = f"extracted/{tenant}/{caseid}/{doc_id}.txt"
+            try:
+                self.s3.put_object(Bucket=self.text_bucket, Key=out_key, Body=text.encode("utf-8"))
+            except ClientError as e:
+                logger.exception("Failed to write extracted text to S3: %s", e)
+                # still continue, but mark mock, as persistence failed
+                self._mark_doc_mock(doc_id, "s3_put_failed", str(e))
+                return {"status": "ERROR", "docId": doc_id, "mock": True, "reason": "s3_put_failed"}
+
+            # update doc metadata in DDB with summary info (not full blocks)
+            update_attrs = {
+                "Status": "TEXT_EXTRACTED",
+                "ExtractedTextS3": f"s3://{self.text_bucket}/{out_key}",
+                "LineCount": len(lines),
+                "WordCount": len(words),
+                "HasTables": bool(tables),
+                "HasForms": bool(forms)
+            }
+
+            # Optionally persist a small preview of tables/forms (avoid huge items)
+            if tables:
+                update_attrs["TablesPreview"] = tables[:1]  # first table only
+            if forms:
+                # take up to first 10 fields
+                keys_to_save = list(forms.keys())[:10]
+                update_attrs["FormsPreview"] = {k: forms[k] for k in keys_to_save}
+
+            if SAVE_BLOCKS:
+                # If explicitly requested, store blocks (be cautious with item size)
+                update_attrs["BlocksSaved"] = True
+                update_attrs["BlocksSample"] = all_blocks[:200]  # sample; don't store entire raw set
+
+            try:
+                self._update_doc(doc_id, update_attrs)
+            except ClientError as e:
+                logger.exception("DynamoDB update failed for doc %s: %s", doc_id, e)
+                # mark mock but keep going
+                self._mark_doc_mock(doc_id, "ddb_update_failed", str(e))
+                return {"status": "ERROR", "docId": doc_id, "mock": True, "reason": "ddb_update_failed"}
+
+            # success
+            logger.info("Processing complete for doc %s (job %s)", doc_id, job_id)
+            return {"status": "TEXT_EXTRACTED", "docId": doc_id, "jobId": job_id, "mock": False}
+        except Exception as e:
+            logger.exception("Unhandled exception in process_completed_job: %s", e)
+            return {"status": "ERROR", "reason": str(e)}
+
+    # -------------------------
+    # INTERNALS: DDB helpers, idempotency and lookup
+    # -------------------------
+    def _put_doc_initial(self, doc_id: str, tenant: str, caseid: str, s3_uri: str, features: List[str]) -> None:
+        """
+        Insert the initial doc record with a condition expression to avoid duplicates.
+        In production consider using a more robust idempotency key.
+        """
+        item = {
+            "IDDocumento": doc_id,
+            "IDTenant": tenant,
+            "IDCASE": caseid,
+            "OriginalS3": s3_uri,
+            "Status": "RECEIVED",
+            "CreatedAt": int(time.time()),
+            "Features": features or []
+        }
+        # Conditional put: only create if IDDocumento does not exist
+        try:
+            self.ddb_table.put_item(Item=item, ConditionExpression="attribute_not_exists(IDDocumento)")
+            logger.debug("Inserted initial DDB item for %s", doc_id)
+        except ClientError as e:
+            # If condition fails, someone created the item earlier; ignore error for idempotency
+            if e.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+                logger.debug("Initial item already exists for %s (idempotency)", doc_id)
+            else:
+                logger.exception("DDB put_item failed unexpectedly: %s", e)
+                raise
+
+    def _update_doc(self, doc_id: str, attrs: Dict[str, Any]) -> None:
+        """
+        Update document attributes dynamically (build UpdateExpression).
+        This avoids replacing the whole item and allows partial updates.
+        """
+        sets = []
+        names = {}
+        values = {}
+        for i, (k, v) in enumerate(attrs.items()):
+            nk = f"#k{i}"
+            vk = f":v{i}"
+            sets.append(f"{nk} = {vk}")
+            names[nk] = k
+            values[vk] = v
+        update_expr = "SET " + ", ".join(sets)
+        logger.debug("Updating DDB %s with expr: %s values: %s", doc_id, update_expr, list(values.keys()))
+        # perform update
+        self.ddb_table.update_item(Key={"IDDocumento": doc_id}, UpdateExpression=update_expr, ExpressionAttributeNames=names, ExpressionAttributeValues=values)
+
+    def _mark_doc_mock(self, doc_id: str, reason: str, details: Optional[str] = None) -> None:
+        """Set Mock flags in DDB to signal UI that data is simulated due to errors."""
+        try:
+            self._update_doc(doc_id, {"Mock": True, "MockReason": reason, "MockDetails": details or ""})
+            logger.info("Marked doc %s as MOCK (reason=%s)", doc_id, reason)
+        except Exception as e:
+            logger.exception("Failed to mark doc as mock for %s: %s", doc_id, e)
+
+    def _mark_doc_mock_by_job(self, job_id: str, reason: str, details: Optional[str] = None) -> None:
+        """Find doc by job_id and mark mock."""
+        doc = self._find_doc_by_jobid(job_id)
+        if doc:
+            self._mark_doc_mock(doc["IDDocumento"], reason, details)
+        else:
+            logger.warning("Could not find doc for job %s to mark as mock", job_id)
+
+    def _find_doc_by_jobid(self, job_id: str) -> Optional[Dict[str, Any]]:
+        """Find the doc item by TextractJobId using GSI if available, else scan (fallback)."""
+        try:
+            if self.jobid_index:
+                # NOTE: requires a GSI with partition key TextractJobId
+                response = self.ddb_table.query(IndexName=self.jobid_index, KeyConditionExpression=boto3.dynamodb.conditions.Key("TextractJobId").eq(job_id))
+                items = response.get("Items", [])
+                return items[0] if items else None
+            else:
+                # WARNING: scan is expensive; acceptable for small environments or backfill; avoid in high-scale production
+                response = self.ddb_table.scan(FilterExpression=boto3.dynamodb.conditions.Attr("TextractJobId").eq(job_id))
+                items = response.get("Items", [])
+                return items[0] if items else None
+        except Exception as e:
+            logger.exception("Failed to find doc by job id %s: %s", job_id, e)
+            return None
+
+    # -------------------------
+    # Utility to parse S3 URI
+    # -------------------------
+    def _parse_s3_uri(self, s3_uri: str) -> Tuple[str, str]:
+        """Parse s3://bucket/key into (bucket, key)"""
+        if not s3_uri.startswith("s3://"):
+            raise ValueError("s3_uri must start with s3://")
+        rest = s3_uri[5:]
+        bucket, _, key = rest.partition("/")
+        if not bucket or not key:
+            raise ValueError("s3_uri must be of the form s3://bucket/key")
+        return bucket, key
+
+# ---------------------------
+# Lambda-friendly entrypoints
+# ---------------------------
+def lambda_start_handler(event, context):
+    """
+    Lambda handler to start processing. Expects event:
+    {
+      "s3Uri": "s3://bucket/tenant/IDTenant/case/IDCASE/file.pdf",
+      "meta": {"IDTenant":"...","IDCASE":"..."}  # optional
+      "features": ["TABLES","FORMS"]  # optional
+    }
+    Returns JSON with docId, status and jobId (for PDF).
+    """
+    logger.info("lambda_start_handler invoked event=%s", json.dumps(event))
+    s3_uri = event.get("s3Uri") or event.get("s3_uri") or event.get("S3Uri")
+    if not s3_uri:
+        logger.error("Missing s3Uri in event")
+        return {"status": "error", "message": "s3Uri required"}
+
+    meta = event.get("meta", {})
+    features = event.get("features", None)
+    processor = ToolOCRBatch()
+    return processor.start_processing(s3_uri, meta=meta, features=features)
+
+def lambda_callback_handler(event, context):
+    """
+    Lambda handler wired to SNS (Textract notifications).
+    Expects the SNS envelope that contains Textract message.
+    For local testing, provide the same structure as SNS.
+    """
+    logger.info("lambda_callback_handler invoked event=%s", json.dumps(event))
+    processor = ToolOCRBatch()
+    return processor.process_completed_job(event)
+
+# ---------------------------
+# If run as script (local test)
+# ---------------------------
+if __name__ == "__main__":
+    # Simple local test harness - not for production
+    import argparse
+    parser = argparse.ArgumentParser(description="Local test for TOOL_OCR Batch")
+    parser.add_argument("--s3uri", help="s3://bucket/key to test", required=True)
+    parser.add_argument("--meta", help="meta JSON", default="{}")
+    parser.add_argument("--features", help="comma separated features", default="")
+    args = parser.parse_args()
+    meta = json.loads(args.meta)
+    features = [f.strip() for f in args.features.split(",")] if args.features else []
+    proc = ToolOCRBatch()
+    print(proc.start_processing(args.s3uri, meta=meta, features=features))

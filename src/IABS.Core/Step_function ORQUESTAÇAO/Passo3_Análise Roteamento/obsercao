@@ -1,0 +1,21 @@
+Observações rápidas
+
+Parsing de entrada: a função extract_text_from_event cobre text, documento_base64 e body (string ou dict).
+
+Logs: json_log emite JSON estruturado por nível, com correlation_id para rastreio.
+
+Bedrock (Claude 3): uso do contrato "messages" com anthropic_version: bedrock-2023-05-31.
+
+Timeouts e retries: configurados via botocore.config.Config.
+
+Resposta: sempre retorna statusCode, headers, body (JSON), compatível com API Gateway/Step Functions.
+
+Se quiser, eu também te entrego um template.yaml do SAM com:
+
+função Lambda (v3),
+
+variáveis de ambiente padrão,
+
+permissões bedrock:InvokeModel,
+
+e exemplo de Event para sam local invoke.

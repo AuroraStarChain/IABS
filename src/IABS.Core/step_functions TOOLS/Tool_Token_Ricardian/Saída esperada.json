@@ -1,0 +1,12 @@
+{
+  "status": "ok",
+  "token_id": "2d3a4a1c-89b2-4f12-8fcd-2e3f7b7a4567",
+  "token_s3": "s3://meu-bucket-tokens/tj-sp/case123/doc456/2d3a4a1c-89b2-4f12-8fcd-2e3f7b7a4567.json",
+  "token_hash": "eaf2d8a9bc5f73c98f4c90d63f72f87f2bb234ffb18c2c94d10b7d27f93845cc",
+  "signature": {
+    "algorithm": "KMS",                     // Ou "MOCK" se não houver KMS configurado
+    "signature_base64": "dGVzdC1hc3NpbmF0dXJhLWJhc2U2NA==",
+    "signed_at": "2025-10-02T12:34:56.789000",
+    "signer": "arn:aws:kms:us-east-1:123456789012:key/abcd-efgh..." 
+  }
+}

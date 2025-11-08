@@ -1,0 +1,6 @@
+{
+  "status": "OK",
+  "idempotencyKey": "idemp-12345-abc",
+  "dlqMessageId": "SQS_MESSAGE_ID_EXEMPLO",
+  "message": "Persistido na DLQ com sucesso."
+}

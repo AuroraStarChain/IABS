@@ -1,0 +1,23 @@
+Para testar com PEM (local):
+
+json
+
+{
+  "mode": "pem",
+  "payload": {
+    "id": "doc-123",
+    "title": "Token Ricardian - Reclamação"
+  },
+  "pem_key_path": "local_keys/test_key.pem",
+  "pem_passphrase": null
+}
+
+Para testar com KMS (local AWS credentials necessárias / iam role):
+
+json
+
+{
+  "mode": "kms",
+  "payload": { "id": "doc-123", "title": "Token Ricardian" },
+  "kms_key_id": "arn:aws:kms:us-east-1:123456789012:key/abcd-ef01-2345"
+}

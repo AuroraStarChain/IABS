@@ -1,0 +1,5 @@
+# Package
+sam package --s3-bucket SEU_BUCKET --output-template-file packaged.yaml
+
+# Deploy
+sam deploy --template-file packaged.yaml --stack-name ToolPJEAdapterStack --capabilities CAPABILITY_IAM

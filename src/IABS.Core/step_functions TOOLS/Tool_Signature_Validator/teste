@@ -1,0 +1,52 @@
+Como usar sign_test.py:
+
+Crie uma chave assimétrica no KMS (Key usage SIGN_VERIFY).
+
+Rode (exemplo):
+
+bash
+Copiar
+Editar
+python sign_test.py --key-id arn:aws:kms:us-east-1:123456789012:key/abcd-... --text "mensagem de teste" --alg RSASSA_PSS_SHA_256
+Copie signature_base64 para tool_signature_validator/event.json e rode a Lambda com OFFLINE_MODE=false.
+
+6) Como testar localmente com SAM
+Crie a estrutura de pastas:
+
+pgsql
+Copiar
+Editar
+project-root/
+ └─ tool_signature_validator/
+     ├─ app.py
+     ├─ requirements.txt
+     └─ event.json
+ └─ template.yaml
+Build:
+
+bash
+
+sam build
+Teste em modo simulado/offline (rápido, sem AWS):
+
+bash
+Copiar
+Editar
+sam local invoke ToolSignatureValidatorFunction --event tool_signature_validator/event.json
+# ou export OFFLINE_MODE=true para sobrescrever a variável do template
+OFFLINE_MODE=true sam local invoke ToolSignatureValidatorFunction --event tool_signature_validator/event.json
+Teste com KMS real (tenha AWS credentials locais e OFFLINE_MODE=false no template ou env):
+
+Gere assinatura real com sign_test.py (ou outro método).
+
+Atualize tool_signature_validator/event.json com document (ou digest) e signature (base64), defina signing_algorithm e key_id.
+
+Execute:
+
+bash
+Copiar
+Editar
+sam local invoke ToolSignatureValidatorFunction --env-vars env.json --event tool_signature_validator/event.json
+(ou ajuste OFFLINE_MODE para false no template.yaml e re-build.)
+
+Observação de segurança: em produção, restrinja a política KMS ao ARN da chave específica e não use Resource: "*".

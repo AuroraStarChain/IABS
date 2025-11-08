@@ -1,0 +1,10 @@
+{
+  "RequestId": "REQ-2025-08-16-000202",
+  "DocumentType": "Parecer",
+  "Status": "ERROR",
+  "ErrorType": "ValidationError",
+  "ErrorMessage": "Campo obrigatório 'Assunto' ausente no payload.",
+  "Retries": 0,
+  "LastAttempt": "2025-08-16T12:00:01Z",
+  "ProtocoloSEI": null
+}

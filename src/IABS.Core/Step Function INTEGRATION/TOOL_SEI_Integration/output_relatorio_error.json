@@ -1,0 +1,10 @@
+{
+  "RequestId": "REQ-2025-08-16-000203",
+  "DocumentType": "Relatorio",
+  "Status": "ERROR",
+  "ErrorType": "ExternalIntegrationError",
+  "ErrorMessage": "Falha de autenticação no SEI. Token inválido.",
+  "Retries": 3,
+  "LastAttempt": "2025-08-16T13:02:10Z",
+  "ProtocoloSEI": null
+}

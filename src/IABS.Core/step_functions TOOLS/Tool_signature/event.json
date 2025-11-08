@@ -1,0 +1,33 @@
+{
+  "mode": "offline",
+  "payload": {
+    "id": "doc-123",
+    "title": "Token Ricardian - Reclamação",
+    "author": "AuroraStarChain",
+    "date": "2025-08-11",
+    "document_hash": "abcdef0123456789"
+  }
+}
+{
+  "human_readable": "Token Ricardian representando a reclamação formal de Maria Oliveira contra Empresa ABC por serviços não prestados, datada de 10/08/2025.",
+  "machine_data": {
+    "title": "Reclamação Formal",
+    "parties": [
+      {"name": "Maria Oliveira", "role": "Reclamante"},
+      {"name": "Empresa ABC", "role": "Reclamada"}
+    ],
+    "terms": [
+      "A reclamante alega que a empresa não cumpriu com os serviços contratados.",
+      "Solicita ressarcimento no valor de R$ 3.000,00."
+    ],
+    "obligations": [
+      "Reclamada: responder à reclamação no prazo de 15 dias úteis.",
+      "Reclamante: fornecer evidências documentais do contrato e serviços não prestados."
+    ],
+    "effective_date": "2025-08-10",
+    "jurisdiction": "Rio de Janeiro - Brasil",
+    "related_documents": [
+      "Contrato de Serviços 2024-05",
+      "Evidências Documentais"
+    ]
+  } 

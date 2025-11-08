@@ -1,0 +1,4 @@
+aws stepfunctions create-state-machine \
+  --name iabs_orchestration \
+  --role-arn arn:aws:iam::CONTA_ID:role/StepFunctionExecutionRole \
+  --definition file://step_functions/iabs_orchestration.asl.json

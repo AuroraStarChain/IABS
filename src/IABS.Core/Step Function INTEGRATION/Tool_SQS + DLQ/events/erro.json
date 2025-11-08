@@ -1,0 +1,9 @@
+{
+  "requestId": "req-erro-999",
+  "dados": {
+    "tipo": "INTEGRACAO",
+    "origem": "sistema-x",
+    "conteudo": {"exemplo": "forcar-erro"}
+  },
+  "forceError": true
+}

@@ -1,0 +1,10 @@
+{
+  "action": "insert",
+  "actor": "Tool_Classifier",
+  "operation": "Classified",
+  "details": {
+    "document_type": "Sentença",
+    "confidence": 0.92
+  }
+}
+# Fim do arquivo event.json
